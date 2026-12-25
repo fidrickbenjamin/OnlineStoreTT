@@ -1,141 +1,54 @@
 {
-  "release": "Restaurant partner portal",
-  "releaseDate": "2026-12-25",
-  "installation": "Merge into the latest existing OnlineStore source tree; overlay listed files only.",
-  "sourceFiles": [
+  "release": "2026-12-25",
+  "name": "Compact Catalogue Experience",
+  "scope": [
+    "Food Hub",
+    "Convenience Hub",
+    "Hardware Hub"
+  ],
+  "source_files": [
     {
-      "path": "backend/hubs/controllers.js",
+      "path": "frontend/src/components/hubs/Restaurant.jsx",
       "action": "replace",
-      "sha256": "f1b7fd0613c86c12bc57b7dbbd7624dd3534351a4245cc652bc5a33365dc3496"
+      "sha256": "19ff5302e1a1de89ae7a8cb7e171cafac6c2e88edafc825dd68ec64b7e4805e5"
     },
     {
-      "path": "backend/hubs/menuFields.js",
+      "path": "frontend/src/components/hubs/RestaurantMenu.jsx",
+      "action": "replace",
+      "sha256": "833a85e3eabfc9b53cd1048e3558e42a096dc2b75d3d0b7209a501a377a2f7fe"
+    },
+    {
+      "path": "frontend/src/components/hubs/StoreCatalogue.jsx",
+      "action": "replace",
+      "sha256": "efbf891932069015d99292e97af69213ea576afb07a35b556db9dba6a3e332b8"
+    },
+    {
+      "path": "frontend/src/components/hubs/FoodOrderSheet.jsx",
+      "action": "replace",
+      "sha256": "dabd7fe4c881e191b3c43591b3eaa10fbd76affe40c5a7073381bb313b07fe0d"
+    },
+    {
+      "path": "frontend/src/components/hubs/HubMedia.jsx",
+      "action": "replace",
+      "sha256": "88a17f9136585c3cc513dd82a5e2daf9c152c1921c5b0310ee8d57a44f659cf9"
+    },
+    {
+      "path": "frontend/src/components/hubs/CatalogueItem.jsx",
       "action": "add",
-      "sha256": "8320f9c6f65723565faf394a256da7824f0fdcdbfade26fcdd6158ced358b71a"
+      "sha256": "f551b42fba08a5457f2758682237e542336706dd5dd17388a1dd881effabff0e"
     },
     {
-      "path": "backend/hubs/models.js",
-      "action": "replace",
-      "sha256": "4e64081d5a3c5cc8e8bfc9a8bdb80fd6df98da427f798473fdf116378b14574e"
-    },
-    {
-      "path": "backend/hubs/operations.js",
-      "action": "replace",
-      "sha256": "8fac38b8e145871fd2a69a191d72c12b0b97ab29b6750543078d703591bcb9d4"
-    },
-    {
-      "path": "backend/hubs/partnerAccess.js",
+      "path": "frontend/src/components/hubs/catalogueLayout.css",
       "action": "add",
-      "sha256": "3a4103a9ec3062d2fdfdf1c7a47d04cf84cc78374b910f662d1b3967185bfc1f"
+      "sha256": "e42057fcde151a568998d8fff1257a049c5ebf3f5b4c25dd78e93c9861a440b6"
     },
     {
-      "path": "backend/hubs/partnerFinance.js",
+      "path": "frontend/src/components/hubs/catalogueSelection.js",
       "action": "add",
-      "sha256": "1581e9f17ccf5a631b6914a9f23adbc93b85dd7a6d5214bf169626daa4fc40dd"
-    },
-    {
-      "path": "backend/hubs/partnerMenu.js",
-      "action": "add",
-      "sha256": "79739360d553659d4a2bd95f6f644ed5cd676ffcb9e63f3544656c55c2c5ac30"
-    },
-    {
-      "path": "backend/hubs/partnerPortal.js",
-      "action": "add",
-      "sha256": "7c0b9be9acf2a3cd4c72fd834f45a73a1bef0e3ab188147bd0a3f4561e65d6d8"
-    },
-    {
-      "path": "backend/hubs/permissions.js",
-      "action": "replace",
-      "sha256": "e4c9b7a2e3f0f008a0c361be9c82288c7a7e7978838c5fef832e83186ceff9bb"
-    },
-    {
-      "path": "backend/hubs/restaurantAccounts.js",
-      "action": "replace",
-      "sha256": "1d7d58485cfb7300bbc18007d6f665617370812a8d9d868e6bc6baf749a00f6e"
-    },
-    {
-      "path": "backend/hubs/routes.js",
-      "action": "replace",
-      "sha256": "43637e8fbd6cdc6d46b8c103f7c69eb693cd316f348a29d8ebe4dc386785244d"
-    },
-    {
-      "path": "backend/services/hubNotifications.js",
-      "action": "replace",
-      "sha256": "9c3bdb06f3d3cca9ecaa2aeada218318e8afe7b39607c07b33d307920a923f2a"
-    },
-    {
-      "path": "frontend/src/components/hubs/Activity.jsx",
-      "action": "replace",
-      "sha256": "8e926394c88479093c87198dbb459ce4e8d0884bb1e51b19a33db90b302f6c8d"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminHubs.jsx",
-      "action": "replace",
-      "sha256": "228c1d123f02bad214fc379323fab668ac1dc15ff68a1bc7179e8a70c5f2d99e"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminOperations.jsx",
-      "action": "replace",
-      "sha256": "c8c63c4e8ca3e8a55cef805b920886a3736b19eb546cc74dd8771d5ef5b9b618"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminRestaurantPartners.jsx",
-      "action": "add",
-      "sha256": "cc70626b360115e7abdb8b1d3164a3ea0994d601b68e6db461aab1e7df7e4495"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminRestaurants.jsx",
-      "action": "replace",
-      "sha256": "4688bd057e57f9b9b3d01b7017b596296711e0a6fbc1b8b70e45e87437e8985d"
-    },
-    {
-      "path": "frontend/src/components/hubs/BusinessCentre.jsx",
-      "action": "replace",
-      "sha256": "7cd52b769044a267df19db364f6c72baba1f02c757189691a27c1fd3be5c9b04"
-    },
-    {
-      "path": "frontend/src/components/hubs/FoodHub.jsx",
-      "action": "replace",
-      "sha256": "1a5c8433a2f3d958db26531181caa9b4b7dd8b48e2938784ca5c502ed0f3fc44"
-    },
-    {
-      "path": "frontend/src/components/hubs/RestaurantAccounts.jsx",
-      "action": "replace",
-      "sha256": "24db8d01baead0bcedf66c7b61b30c78df086747e6bb3f40081bfd5f1f64bb78"
-    },
-    {
-      "path": "frontend/src/components/hubs/RestaurantPortal.jsx",
-      "action": "add",
-      "sha256": "5e2f5f31cab0f20e9e570a7b7966b409f4652631c7ea5417247535961d4f993a"
-    },
-    {
-      "path": "frontend/src/components/hubs/RestaurantPortalFinance.jsx",
-      "action": "add",
-      "sha256": "894e5ea5e2810c1a18fae73531ca78eb74eaf70a9cd9156cf0cf6a2d50632b95"
-    },
-    {
-      "path": "frontend/src/components/hubs/RestaurantPortalMenu.jsx",
-      "action": "add",
-      "sha256": "b0a9a33930a9f5d574fc93d3ed4377caeb79d21590b3027d7c8b90ae9fad9663"
-    },
-    {
-      "path": "frontend/src/components/hubs/restaurantPortal.css",
-      "action": "add",
-      "sha256": "40c87c45450edbaeeff4d5013230427f5c5a8ec947376dff38c6f82b4da06279"
-    },
-    {
-      "path": "frontend/src/components/hubs/restaurantPortalUI.jsx",
-      "action": "add",
-      "sha256": "a1b1e1341a39aaf31e67032c9a5dfe81921480add48c4034911a2f09aacfcde5"
+      "sha256": "70305fde4f0804bb86760c51e337b8d6223b7aec2391bcbd6a05fcd729c3f3cb"
     }
   ],
-  "excluded": [
-    "backend/app.js",
-    "all environment files",
-    "build",
-    "node_modules",
-    "package lock files",
-    "tests and QA fixtures",
-    "PaymentMethod.jsx"
-  ]
+  "backend_changes": false,
+  "new_dependencies": false,
+  "database_migration": false
 }
