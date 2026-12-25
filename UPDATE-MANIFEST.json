@@ -1,113 +1,49 @@
 {
-  "base": "Latest marketplace source including tactical-trends-paypal-checkout-fix.zip",
-  "prepared": "2026-12-24",
+  "update": "Premium welcome and separate Marketplace categories",
+  "date": "2026-12-24",
+  "source_file_count": 7,
   "files": [
     {
-      "path": "backend/services/mobanking.js",
-      "change": "new",
-      "sha256": "b2313988741b4431c172a8cc6c6e78e75a864eb367a130bd6af7bbfe85a080dc",
-      "baseSha256": null
+      "path": "frontend/src/components/CategorySplash.jsx",
+      "action": "replace",
+      "sha256": "c0affdceab586b8c3004ebe1253244aaee6d17c7d8d85bc041fd1e8713a800e7",
+      "previous_sha256": "edc963c8f853b4935002b80893116e372a36e4de2db138160defb8fb51db3169"
     },
     {
-      "path": "backend/routes/payment.js",
-      "change": "updated",
-      "sha256": "02678d52f530b4897aa2e83364edf8cce7dd663a3875293376f8b1f8bab3c8ea",
-      "baseSha256": "f296018bac7053b070688c6054382cf769b2c9b3f348845153441ecee64f8b87"
+      "path": "frontend/src/components/CategorySplash.css",
+      "action": "replace",
+      "sha256": "1919a69fc528291c5be1728c7b400d4f810b2000f418f6378328c4e05756cfbf",
+      "previous_sha256": "777ccf00a1e3d3703ac641beab7086cb9d05869bdfa9b0450af89938a71f632e"
     },
     {
-      "path": "backend/routes/order.js",
-      "change": "updated",
-      "sha256": "e0d9c7152251cdd01379017bc732a9ef6ebd41de94ab8ed524fcf9733ea2ec24",
-      "baseSha256": "24e2a37de2f20b11b31f7fa1b82ec17a55e73df13ec04f85059061f9ea56b347"
+      "path": "frontend/src/components/Home.jsx",
+      "action": "replace",
+      "sha256": "e93250a9001184fd1a8ea8388c63c742e26fdf18107374dfe33c236f72d3d751",
+      "previous_sha256": "efc5ce9a2063a4bf4ab348f358c25dee6999755688afc440ac653ae7f2602d58"
     },
     {
-      "path": "backend/controllers/orderControllers.js",
-      "change": "updated",
-      "sha256": "c53d3b002c56f1feeae4aa5fee5531489648d1117d9185cb2f1a1b932fff8fd2",
-      "baseSha256": "71088135dbcc7e7276440bba07666a4cd0ee43ded9f2ceff9d5c0bf371e3742f"
+      "path": "frontend/src/components/layout/Header.jsx",
+      "action": "replace",
+      "sha256": "40f4af8c36b9c424b06ed35a82a8273674d00b75418763e691744db64a3ecbbf",
+      "previous_sha256": "fc0bc887cc41a3228fbf96c7f8ac1a2b4cd1cdd66cf9a516a24c09af5bdcd16a"
     },
     {
-      "path": "backend/hubs/controllers.js",
-      "change": "updated",
-      "sha256": "b1e7c651c87e89ce3fe7953ca713f3fa4297a10809f81dd6d8635a05dc224aab",
-      "baseSha256": "b36dbdcf824c31236e367c03e1dbc74b1ff193d6b63f938b3f54ca413dfd1d05"
+      "path": "frontend/src/components/MarketplaceCategories.jsx",
+      "action": "add",
+      "sha256": "646fcdc8c0071d6fb3e649fe0063d06096fee65a94189cf92a4384da0ed71b1c",
+      "previous_sha256": null
     },
     {
-      "path": "backend/hubs/models.js",
-      "change": "updated",
-      "sha256": "80a20b708ae6f8ebd644e7ef5dd8ebf73802dd4b044de64fbbe263c8aad263ef",
-      "baseSha256": "ef8448578e0f64b809ddfef4bcf92c7ec4bc635ee295b8e49c4a1bd02b56a048"
+      "path": "frontend/src/components/shared/welcomeSession.js",
+      "action": "add",
+      "sha256": "5f80049440390174a0165ed6d67cb5b8e53d913b66681421abdb8211af214b3f",
+      "previous_sha256": null
     },
     {
-      "path": "frontend/src/components/Cart/PaymentMethod.jsx",
-      "change": "updated",
-      "sha256": "d96cfff597f4a2020de947c9a8b5099ffbaffec7538a5acc1964767cc0c8f1ad",
-      "baseSha256": "d745d919d65a3ec8c9bc24477542cca1d50e109d8dfbf39285832d4edddfff4b"
-    },
-    {
-      "path": "frontend/src/components/order/PaymentProof.jsx",
-      "change": "updated",
-      "sha256": "5c259a9d6afea476aaa84d6795a4866d0f101f6e6302b3a7ab33aba0da89026e",
-      "baseSha256": "b5b77bb67ac7df3da8388b9c989cdb128d432aada8ebf0743126dfa727c3911a"
-    },
-    {
-      "path": "frontend/src/components/hubs/Activity.jsx",
-      "change": "updated",
-      "sha256": "7c665c4d63563dd7ff0494ff287bd44d1e2675f435a50593d9f86894933d5fcd",
-      "baseSha256": "3c81eaca29e01f17d9bf2b365dcabbea4ddef49cf4f666a820eb28617a0816ba"
-    },
-    {
-      "path": "frontend/src/components/admin/ProcessOrder.jsx",
-      "change": "updated",
-      "sha256": "f35473f252302033c1a8a7ea11c27973748d115575f1ac5598dc8c696c9687d1",
-      "baseSha256": "21384da968f9639891c6f66f9fb6da8abce33f9491b3a8a47f32ccfa192c646f"
-    },
-    {
-      "path": "frontend/src/components/payments/MobankingModal.jsx",
-      "change": "new",
-      "sha256": "44ed416ed3cdd1495975bec2a979686f953ae203dd61ee484191e78f97a648b1",
-      "baseSha256": null
-    },
-    {
-      "path": "frontend/src/components/payments/MobankingPayment.jsx",
-      "change": "new",
-      "sha256": "4162adbd2329056b89731e9e83d5acc7876b10ddbd2e5a573557dff624be74aa",
-      "baseSha256": null
-    },
-    {
-      "path": "frontend/src/components/payments/MobankingReviewMeta.jsx",
-      "change": "new",
-      "sha256": "ba7e849baacd31166fa03d85c8324956f96a0b8208eb0fc84c141a8ae481be0a",
-      "baseSha256": null
-    },
-    {
-      "path": "frontend/src/components/payments/mobankingApi.js",
-      "change": "new",
-      "sha256": "b92bbd00731d15288186e8545741624e649a223ad9f333e4c41ab2856556997d",
-      "baseSha256": null
-    },
-    {
-      "path": "frontend/src/components/payments/Mobanking.css",
-      "change": "new",
-      "sha256": "6a81eb2f16b38f4a953d08ccbfc4a1b670513e3f6c80f083b2f6eb0daeef56f6",
-      "baseSha256": null
+      "path": "frontend/src/components/shared/HubIcon.jsx",
+      "action": "add",
+      "sha256": "8deb0012a7e1cc95d2d9625e64059a05240543c4415baa481b647cc99571cf7c",
+      "previous_sha256": null
     }
-  ],
-  "verification": {
-    "backend_and_regression_checks_passed": 93,
-    "frontend_component_checks_passed": 16,
-    "total_automated_checks_passed": 109,
-    "production_build": "passed with existing unrelated warnings",
-    "headless_visual_check": "not completed: Chromium executable unavailable",
-    "real_bank_transfer": "not performed",
-    "live_deployment": "not performed"
-  },
-  "excluded": [
-    "backend/app.js",
-    "environment/config files",
-    "build folders",
-    "node_modules",
-    "lockfiles",
-    "tests"
   ]
 }

@@ -10,6 +10,7 @@ import Filters from "./layout/Filters";
 import Hero from "./Hero";
 import PromotionBanners from "./promotions/PromotionBanners";
 import CategorySplash from "./CategorySplash";
+import MarketplaceCategories from "./MarketplaceCategories";
 import { useSelector } from "react-redux";
 import "./shared/store-upgrade.css";
 
@@ -17,6 +18,7 @@ const Home = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [categoryRequest, setCategoryRequest] = useState(0);
+  const [hubRequest,setHubRequest]=useState(0);
   const { cartItems = [] } = useSelector(state => state.cart);
 
   const page = searchParams.get("page") || 1;
@@ -55,7 +57,7 @@ const Home = () => {
     }
   }, [isError, error]);
 
-  useEffect(()=>{if(searchParams.get("browse")==="categories"){setCategoryRequest(v=>v+1);const next=new URLSearchParams(searchParams);next.delete("browse");setSearchParams(next,{replace:true});}},[searchParams,setSearchParams]);
+  useEffect(()=>{const mode=searchParams.get("browse");if(mode==="categories"||mode==="hubs"){if(mode==="categories")setCategoryRequest(v=>v+1);else setHubRequest(v=>v+1);const next=new URLSearchParams(searchParams);next.delete("browse");next.set("skipSplash","true");setSearchParams(next,{replace:true});}},[searchParams,setSearchParams]);
 
   // Detect if any filter/search is active
   const hasActiveFilters = Boolean(
@@ -87,7 +89,8 @@ const Home = () => {
     <>
       <MetaData title="Shop local in Dominica" />
 
-      <CategorySplash openRequest={categoryRequest} autoOpen={true}/>
+      <CategorySplash openRequest={hubRequest} closeRequest={categoryRequest} autoOpen={!hasActiveFilters}/>
+      <MarketplaceCategories openRequest={categoryRequest} closeRequest={hubRequest}/>
       {!hasActiveFilters && <Hero />}
       <PromotionBanners/>
       <div className="tt-toolbar"><button type="button" className="btn btn-outline-success" onClick={() => setCategoryRequest(value => value + 1)}><i className="bi bi-grid" aria-hidden="true"/> Browse categories</button><Link className="btn btn-success" to="/deals">Shop deals</Link><button className="btn btn-outline-success" onClick={() => setFiltersOpen(value => !value)} aria-expanded={filtersOpen}>Filters</button><label>Sort<select value={params.sort} onChange={event => { const next = new URLSearchParams(searchParams); next.set("sort", event.target.value); next.set("page", "1"); setSearchParams(next); }}><option value="newest">Newest</option><option value="priceAsc">Price: low to high</option><option value="priceDesc">Price: high to low</option><option value="rating">Highest rated</option></select></label><label><input type="checkbox" checked={params.inStock === "true"} onChange={event => { const next = new URLSearchParams(searchParams); if (event.target.checked) next.set("inStock", "true"); else next.delete("inStock"); next.set("page", "1"); setSearchParams(next); }} style={{display:"inline", marginRight:8}}/> In stock only</label><button className="btn btn-outline-secondary" onClick={() => setSearchParams({})}>Clear filters</button></div>

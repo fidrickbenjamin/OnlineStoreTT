@@ -68,6 +68,7 @@ const Header = () => {
     </header>
     <div className="quick-links text-center">
       <Link to="/?skipSplash=true">Home</Link>
+      <Link to="/?skipSplash=true&browse=hubs">Explore hubs</Link>
       {hubs.filter(h=>h.enabled).map(h=><Link key={h.key} to={h.path}>{h.label}</Link>)}
       <Link to="/?skipSplash=true&browse=categories">Shop categories</Link>
     </div>
