@@ -1,3 +1,5 @@
+import {can} from '../hubs/permissions.js';
+import {legacyReceiptUpload,reviewRequirements,recordBankReview} from '../services/mobanking.js';
 import {assertGateway} from '../services/paymentGateways.js';
 import {snapshotFor} from '../commercial/feeService.js';
 import {publicFees} from '../commercial/pricingMath.js';
@@ -61,7 +63,7 @@ export const newOrder = catchAsyncErrors(async (req, res) => {
     delete totals.quoteHash;delete totals.quotedAt;
     try {
       const fees=await snapshotFor(Math.round(totals.totalAmount*100),paymentMethod);
-      order = await Order.create({feeSnapshot:fees,paymentFeeSummary:publicFees(fees), commercial:await retailSnapshot(verified), orderItems: verified, shippingInfo, shippingOption, ...totals, totalSavings, buyerInfo, user: req.user._id, paymentMethod, paymentInfo: { status: paymentMethod === "NBD" ? "Verifying" : online(paymentMethod) ? "Pending" : "Not Paid", provider: online(paymentMethod) ? paymentMethod : undefined }, orderStatus: "Pending", inventoryTracked: true, dedupeKey, expiresAt: new Date(Date.now()+86400000), timeline: [{ message: "Order received. Awaiting payment or store confirmation." }] });
+      order = await Order.create({feeSnapshot:fees,paymentFeeSummary:publicFees(fees), commercial:await retailSnapshot(verified), orderItems: verified, shippingInfo, shippingOption, ...totals, totalSavings, buyerInfo, user: req.user._id, paymentMethod, paymentInfo: { status: paymentMethod === "NBD" ? "Not Paid" : online(paymentMethod) ? "Pending" : "Not Paid", provider: online(paymentMethod) ? paymentMethod : undefined }, orderStatus: "Pending", inventoryTracked: true, dedupeKey, expiresAt: new Date(Date.now()+86400000), timeline: [{ message: "Order received. Awaiting payment or store confirmation." }] });
     } catch (error) { if (error.code !== 11000) throw error; order = await Order.findOne({ dedupeKey }); reused = true; }
   }
   if (!order) throw new ErrorHandler("Checkout is being created. Please retry shortly.", 409);
@@ -104,7 +106,7 @@ export const updateOrder = catchAsyncErrors(async (req, res) => {
     if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 2000)) throw new ErrorHandler("Notes must be at most 2,000 characters.", 400);
     if (["Shipped", "Delivered"].includes(targetStatus) && targetPayment !== "Paid") throw new ErrorHandler("Confirm payment before shipping or marking delivery complete.", 409);
     if (targetPayment === "Refunded" && !["Paid", "Refunded"].includes(order.paymentInfo?.status)) throw new ErrorHandler("Only a paid order can be marked refunded.", 409);
-    if (order.paymentMethod === "NBD" && order.paymentProof?.reviewStatus === "Pending" && targetPayment === "Paid" && order.paymentInfo?.status !== "Paid") throw new ErrorHandler("Approve the submitted receipt using its review controls.", 409);
+    if (order.paymentMethod === "NBD" && targetPayment === "Paid" && order.paymentInfo?.status !== "Paid") throw new ErrorHandler("Approve the submitted receipt using its review controls.", 409);
     if (body.stockAction && !order.inventoryTracked) {
       if (!["deduct", "alreadyDeducted"].includes(body.stockAction)) throw new ErrorHandler("Invalid stock reconciliation choice.", 400);
       order.inventoryTracked = true;
@@ -119,7 +121,7 @@ export const updateOrder = catchAsyncErrors(async (req, res) => {
       order.timeline.push({ message: "Store reconciled stock accounting for this legacy order." });
     }
     if (targetStatus === "Cancelled" && order.orderStatus !== "Cancelled") {
-      if (online(order.paymentMethod) && !body.providerReconciled) throw new ErrorHandler("Check the payment provider for completed/in-flight payments before cancelling, then confirm reconciliation.", 409);
+      if ((online(order.paymentMethod)||(order.paymentMethod==="NBD"&&order.paymentInfo?.reference)) && !body.providerReconciled) throw new ErrorHandler("Check the payment provider for completed/in-flight payments before cancelling, then confirm reconciliation.", 409);
       if (!order.inventoryTracked) throw new ErrorHandler("Reconcile this legacy order's inventory before cancelling.", 409);
       await releaseOrder(order); order.dedupeKey = undefined;
     } else if (["Processing", "Shipped", "Delivered"].includes(targetStatus) && order.inventoryTracked) await ensureReserved(order);
@@ -167,36 +169,29 @@ export const cancelOrder = catchAsyncErrors(async (req, res) => {
   await announce(order, "Cancellation requested");
   res.json({ success: true, message: "Cancellation requested. The store will confirm stock release and any refund separately." });
 });
-export const uploadPaymentProof = catchAsyncErrors(async (req, res) => {
-  await visibleOrder(req);
-  let proof;
-  try { proof = decodeProof(req.body.image); } catch (error) { throw new ErrorHandler(error.message, 400); }
-  const order = await withOrderLock(req.params.id, async order => {
-    if (order.paymentMethod !== "NBD" || ["Paid", "Refunded"].includes(order.paymentInfo?.status) || order.orderStatus === "Cancelled") throw new ErrorHandler("This order cannot accept a Mobanking receipt.", 409);
-    order.paymentProof = { ...proof, proofId: crypto.randomUUID(), uploadedAt: new Date(), reference: String(req.body.reference || "").slice(0,120), reviewStatus: "Pending" };
-    order.paymentInfo.status = "Verifying";
-    order.timeline.push({ message: "Mobanking receipt submitted for review." });
-    await order.save(); return order;
-  });
-  await announce(order, "Mobanking receipt awaiting review");
-  res.json({ success: true });
+export const uploadPaymentProof = catchAsyncErrors(async(req,res)=>{
+ res.json({success:true,...await legacyReceiptUpload('retail',req.params.id,req.user,req.body)});
 });
 export const getPaymentProof = catchAsyncErrors(async (req, res) => {
   const order = await visibleOrder(req, true);
+  if(!owns(order,{_id:req.user._id,role:"user"})&&!can(req.user,"finance"))throw new ErrorHandler("Finance permission is required to view payment evidence.",403);
   if (!order.paymentProof?.data) throw new ErrorHandler("Receipt not found", 404);
-  res.set({ "Content-Type": order.paymentProof.mime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline" }).send(order.paymentProof.data);
+  res.set({ "Content-Type": order.paymentProof.mime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; sandbox" }).send(order.paymentProof.data);
 });
 export const reviewPaymentProof = catchAsyncErrors(async (req, res) => {
+  if(!can(req.user,"finance"))throw new ErrorHandler("Finance permission is required.",403);
   const order = await withOrderLock(req.params.id, async order => {
     if (order.paymentMethod !== "NBD" || !order.paymentProof?.proofId || order.paymentProof.proofId !== req.body.proofId || order.paymentProof.reviewStatus !== "Pending" || order.orderStatus === "Cancelled" || order.paymentInfo?.status === "Paid") throw new ErrorHandler("This receipt changed or has already been reviewed. Refresh the order.", 409);
     if (!["Approved", "Rejected"].includes(req.body.decision)) throw new ErrorHandler("Choose approve or reject.", 400);
     const reason = String(req.body.reason || "").trim().slice(0,500);
     if (req.body.decision === "Rejected" && !reason) throw new ErrorHandler("Give a reason so the customer can correct the receipt.", 400);
-    if (req.body.decision === "Approved") { await ensureReserved(order); order.paymentInfo.status = "Paid"; order.paymentInfo.paidAt = new Date(); if(['CASH','COD'].includes(order.paymentMethod))order.paymentInfo.paidCashHolder='admin'; order.expiresAt = undefined; order.dedupeKey = undefined; if (order.orderStatus === "Pending") order.orderStatus = "Processing"; }
+    if (req.body.decision === "Approved") { await reviewRequirements("retail",order._id,order.paymentProof.proofId,req.body); await ensureReserved(order); order.paymentInfo.status = "Paid"; order.paymentInfo.paidAt = new Date(); if(['CASH','COD'].includes(order.paymentMethod))order.paymentInfo.paidCashHolder='admin'; order.expiresAt = undefined; order.dedupeKey = undefined; if (order.orderStatus === "Pending") order.orderStatus = "Processing"; }
     else order.paymentInfo.status = "Failed";
     Object.assign(order.paymentProof, { reviewStatus: req.body.decision, reviewReason: reason, reviewedAt: new Date(), reviewedBy: req.user.name || "Admin" });
     order.timeline.push({ message: `Mobanking receipt ${req.body.decision.toLowerCase()}${reason ? `: ${reason}` : "."}` });
-    await order.save(); return order;
+    await order.save();
+    await recordBankReview("retail",order._id,order.paymentProof.proofId,req.body.decision,req.user,reason);
+    return order;
   });
   await announce(order, "Mobanking receipt reviewed");
   res.json({ success: true });

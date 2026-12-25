@@ -1,3 +1,4 @@
+import {requireScope} from '../hubs/permissions.js';
 import express from "express";
 import hubRoutes from "../hubs/routes.js";
 import { authorizeRoles, isAuthenticatedUser } from "../middlewares/auth.js";
@@ -8,7 +9,7 @@ router.use("/hubs", hubRoutes);
 
 router.get("/delivery/options", deliverySettings);
 router.route("/orders/:id/payment-proof").post(isAuthenticatedUser, uploadPaymentProof).get(isAuthenticatedUser, getPaymentProof);
-router.post("/admin/orders/:id/payment-proof/review", isAuthenticatedUser, authorizeRoles("admin"), reviewPaymentProof);
+router.post("/admin/orders/:id/payment-proof/review", isAuthenticatedUser, requireScope("finance"), reviewPaymentProof);
 
 router.post("/orders/quote",isAuthenticatedUser,quoteOrder);
 router.route("/orders/new").post(isAuthenticatedUser, newOrder);

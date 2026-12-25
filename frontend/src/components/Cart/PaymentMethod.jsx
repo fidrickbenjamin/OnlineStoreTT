@@ -1,3 +1,4 @@
+import MobankingModal from '../payments/MobankingModal';
 import PayPalAmount from '../payments/PayPalAmount';
 import {useHubQuery} from '../../redux/api/hubApi';
 import PaymentFeeBreakdown from '../payments/PaymentFeeBreakdown';
@@ -116,6 +117,9 @@ const PaymentMethodContent = ({ paypalClientId, paypalReady = false, paypalFaile
     const {data:gatewayData}=useHubQuery('/payment-settings',{pollingInterval:30000,refetchOnFocus:true});const gateways=gatewayData?.payments;const allowed=key=>!!gateways?.available?.[key];
     const [loading, setLoading] = useState(false);
     const [showBankingModal, setShowBankingModal] = useState(false);
+    const [bankingOrder,setBankingOrder]=useState(null);
+    const [bankPreparing,setBankPreparing]=useState(false);
+    const bankBasket=useRef(null);
     const paypalCheckout = useRef(null);
 
     const navigate = useNavigate();
@@ -361,6 +365,8 @@ const PaymentMethodContent = ({ paypalClientId, paypalReady = false, paypalFaile
                 orderId
             );
 
+            if(selectedMethod === "NBD")return result.order;
+
             // ==========================================
             // SHOPDM PAY
             // ==========================================
@@ -483,17 +489,12 @@ const PaymentMethodContent = ({ paypalClientId, paypalReady = false, paypalFaile
     // MOBANKING
     // ==========================================
 
-    const handleMobankingConfirm =
-        async () => {
-            setShowBankingModal(false);
-
-            await submitHandler("NBD");
-        };
-
-    const handleMobankingSelection =
-        () => {
-            setShowBankingModal(true);
-        };
+    const handleMobankingSelection = async () => {
+        if(paypalCheckout.current?.orderId){toast("Check your existing PayPal payment before starting a bank transfer.");navigate(`/payment/paypal/retail/${paypalCheckout.current.orderId}`);return;}
+        setBankPreparing(true);
+        try{const order=await submitHandler("NBD");
+        if(order){bankBasket.current=JSON.stringify(cartItems);setBankingOrder(order);setShowBankingModal(true);}}finally{setBankPreparing(false);}
+    };
 
     // ==========================================
     // BUTTON STYLES
@@ -746,7 +747,7 @@ const PaymentMethodContent = ({ paypalClientId, paypalReady = false, paypalFaile
                                 </button>}
                                 {allowed('NBD')&&<button type="button" className="tt-payment-card tt-nbd-card" onClick={handleMobankingSelection} disabled={loading || isShopdmLoading}>
                                     <span className="tt-method-icon"><PaymentIcon kind="bank" /></span>
-                                    <span className="tt-method-copy"><span className="tt-method-name">Mobanking <span className="tt-method-badge">NBD</span></span><span className="tt-method-detail">National Bank of Dominica · Bank transfer</span></span>
+                                    <span className="tt-method-copy"><span className="tt-method-name">{bankPreparing?"Preparing payment…":"Mobanking"} <span className="tt-method-badge">NBD</span></span><span className="tt-method-detail">{bankPreparing?"Preparing your order’s payment details…":"National Bank of Dominica · Bank transfer"}</span></span>
                                     <span className="tt-method-arrow" aria-hidden="true">›</span>
                                 </button>}
                                 {allowed('ShopdmPay')&&<button type="button" className="tt-payment-card tt-shopdm-card" onClick={() => submitHandler("ShopdmPay")} disabled={loading || isShopdmLoading}>
@@ -776,187 +777,7 @@ const PaymentMethodContent = ({ paypalClientId, paypalReady = false, paypalFaile
                 MOBANKING MODAL
             =========================================== */}
 
-            {showBankingModal && (
-                <div
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        backgroundColor:
-                            "rgba(0, 0, 0, 0.65)",
-                        display: "flex",
-                        alignItems:
-                            "center",
-                        justifyContent:
-                            "center",
-                        zIndex: 2000,
-                        padding: "20px",
-                    }}
-                >
-
-                    <div
-                        className="rounded shadow"
-                        style={{
-                            width: "100%",
-                            maxWidth: "480px",
-                            padding: "24px",
-                            background:
-                                "linear-gradient(135deg, #f7fff8 0%, #eaf8ee 45%, #dff5e4 100%)",
-                            border:
-                                "2px solid #2e8b57",
-                            boxShadow:
-                                "0 16px 40px rgba(46, 139, 87, 0.2)",
-                            position:
-                                "relative",
-                            overflow:
-                                "hidden",
-                        }}
-                    >
-
-                        <div
-                            style={{
-                                position:
-                                    "absolute",
-                                inset: 0,
-                                backgroundImage:
-                                    "radial-gradient(circle at 20% 20%, rgba(46,139,87,0.18) 0 8px, transparent 9px), radial-gradient(circle at 80% 30%, rgba(46,139,87,0.12) 0 10px, transparent 11px), radial-gradient(circle at 40% 80%, rgba(46,139,87,0.15) 0 7px, transparent 8px)",
-                                backgroundSize:
-                                    "24px 24px, 32px 32px, 28px 28px",
-                                opacity: 0.7,
-                                pointerEvents:
-                                    "none",
-                            }}
-                        />
-
-                        <div
-                            style={{
-                                position:
-                                    "relative",
-                                zIndex: 1,
-                            }}
-                        >
-
-                            <div className="text-center mb-3">
-
-                                <h4
-                                    className="mb-2"
-                                    style={{
-                                        color:
-                                            "#1f6f42",
-                                        fontWeight:
-                                            700,
-                                    }}
-                                >
-                                    Mobanking Payment Details
-                                </h4>
-
-                                <div
-                                    style={{
-                                        width:
-                                            "72px",
-                                        height:
-                                            "4px",
-                                        background:
-                                            "linear-gradient(90deg, #2e8b57, #4caf50)",
-                                        borderRadius:
-                                            "999px",
-                                        margin:
-                                            "0 auto",
-                                    }}
-                                />
-
-                            </div>
-
-                            <p>
-                                <strong>
-                                    Account Name:
-                                </strong>{" "}
-                                Fidrick Benjamin
-                            </p>
-
-                            <p>
-                                <strong>
-                                    Account Number:
-                                </strong>{" "}
-                                600400420
-                            </p>
-
-                            <p>
-                                <strong>
-                                    Mobile ID:
-                                </strong>{" "}
-                                7672858487
-                            </p>
-
-                            <p>
-                                <strong>
-                                    Bank Name:
-                                </strong>{" "}
-                                National Bank of Dominica
-                            </p>
-
-                            <p>
-                                <strong>
-                                    Product:
-                                </strong>{" "}
-                                {cartItems?.[0]
-                                    ?.name ||
-                                    "Your order"}
-                            </p>
-
-                            <p>
-                                <strong>
-                                    Total:
-                                </strong>{" "}
-                                <Price
-                                    amount={
-                                        totalPrice
-                                    }
-                                />
-                            </p>
-
-                            <div className="d-flex gap-2 mt-4">
-
-                                <button
-                                    className="btn flex-grow-1"
-                                    onClick={
-                                        handleMobankingConfirm
-                                    }
-                                    disabled={
-                                        loading
-                                    }
-                                    style={{
-                                        backgroundColor:
-                                            "#2e8b57",
-                                        color:
-                                            "#fff",
-                                        border:
-                                            "none",
-                                        fontWeight:
-                                            600,
-                                    }}
-                                >
-                                    Mobanking Payment Sent
-                                </button>
-
-                                <button
-                                    className="btn btn-outline-secondary flex-grow-1"
-                                    onClick={() =>
-                                        setShowBankingModal(
-                                            false
-                                        )
-                                    }
-                                >
-                                    Back
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-            )}
+            {showBankingModal&&bankingOrder&&<MobankingModal id={bankingOrder._id} onClose={()=>{setShowBankingModal(false);navigate(`/me/order/${bankingOrder._id}`);}} onSubmitted={()=>{if(bankBasket.current===JSON.stringify(cartItems))dispatch(clearCart());}}/>}
 
         </>
     );
