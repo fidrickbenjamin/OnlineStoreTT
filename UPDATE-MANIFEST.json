@@ -1,48 +1,206 @@
 {
-  "update": "Premium welcome and separate Marketplace categories",
+  "update": "Image welcome covers and admin appearance controls",
   "date": "2026-12-24",
-  "source_file_count": 7,
+  "requires": "tactical-trends-premium-welcome-update.zip installed",
+  "source_file_count": 12,
+  "asset_file_count": 21,
   "files": [
+    {
+      "path": "backend/hubs/models.js",
+      "action": "replace",
+      "sha256": "1c932832ed9b911208a60fbc2a4edac23c986bf51fd8dc0dce944df0f4ad574b",
+      "previous_sha256": "80a20b708ae6f8ebd644e7ef5dd8ebf73802dd4b044de64fbbe263c8aad263ef"
+    },
+    {
+      "path": "backend/hubs/controllers.js",
+      "action": "replace",
+      "sha256": "0e1a5041735f74c76f8ad9cc3dcde95d7c58e4450c38b79f1ac33864350a9789",
+      "previous_sha256": "b1e7c651c87e89ce3fe7953ca713f3fa4297a10809f81dd6d8635a05dc224aab"
+    },
+    {
+      "path": "backend/hubs/routes.js",
+      "action": "replace",
+      "sha256": "908c109b65381a3022bea13f7b1be4ab106c885dca390bbd95e7041116641e5e",
+      "previous_sha256": "a22b2f1fcf977716fc23f3bbc8b0faa35630b7a27d31480ebf43978a73f5d8d5"
+    },
+    {
+      "path": "backend/hubs/permissions.js",
+      "action": "replace",
+      "sha256": "f7c5ed29a05c3d437d625c9025ce7f1f2f66cde64057deb85fed851dcae4253f",
+      "previous_sha256": "3bf16d105aef2fe7776681daa333380b3feec9db042c76195db1bb9ed28f2ebb"
+    },
+    {
+      "path": "backend/hubs/welcomeRules.js",
+      "action": "add",
+      "sha256": "0c4f49b64ba9e8aa36c4a49f4e9aed5f6f8de1f7dad53ef426327edd1b378465",
+      "previous_sha256": null
+    },
+    {
+      "path": "backend/hubs/welcomeCovers.js",
+      "action": "add",
+      "sha256": "97d82cd33a863d10c97105a0c17b32bf4bc4633875e248f41f3084d545a4f00d",
+      "previous_sha256": null
+    },
     {
       "path": "frontend/src/components/CategorySplash.jsx",
       "action": "replace",
-      "sha256": "c0affdceab586b8c3004ebe1253244aaee6d17c7d8d85bc041fd1e8713a800e7",
-      "previous_sha256": "edc963c8f853b4935002b80893116e372a36e4de2db138160defb8fb51db3169"
+      "sha256": "bad33ae30e9c07d417463809e992b7aa7d1d8fdddfd4dba1414ef27c6f058095",
+      "previous_sha256": "c0affdceab586b8c3004ebe1253244aaee6d17c7d8d85bc041fd1e8713a800e7"
     },
     {
-      "path": "frontend/src/components/CategorySplash.css",
+      "path": "frontend/src/components/hubs/ItemPhotoEditor.jsx",
       "action": "replace",
-      "sha256": "1919a69fc528291c5be1728c7b400d4f810b2000f418f6378328c4e05756cfbf",
-      "previous_sha256": "777ccf00a1e3d3703ac641beab7086cb9d05869bdfa9b0450af89938a71f632e"
+      "sha256": "e49c4c75ad96454b6ce07c6d04ba019d54d86edf77458bc9237a97668dc48e51",
+      "previous_sha256": "66ae9a0f2764d86c702aee8c9778eb30efdafa0923385ce63ec3f20002398338"
     },
     {
-      "path": "frontend/src/components/Home.jsx",
+      "path": "frontend/src/components/hubs/AdminSettingsPanels.jsx",
       "action": "replace",
-      "sha256": "e93250a9001184fd1a8ea8388c63c742e26fdf18107374dfe33c236f72d3d751",
-      "previous_sha256": "efc5ce9a2063a4bf4ab348f358c25dee6999755688afc440ac653ae7f2602d58"
+      "sha256": "49d9d6b928ec1593633e8bb02d08ae25001fee23cf262c83b46e3585a3c06a62",
+      "previous_sha256": "f22d188b18533bef3d3730210e8f34d5a4ed37df80a32bec471697d0eba2f54f"
     },
     {
-      "path": "frontend/src/components/layout/Header.jsx",
-      "action": "replace",
-      "sha256": "40f4af8c36b9c424b06ed35a82a8273674d00b75418763e691744db64a3ecbbf",
-      "previous_sha256": "fc0bc887cc41a3228fbf96c7f8ac1a2b4cd1cdd66cf9a516a24c09af5bdcd16a"
-    },
-    {
-      "path": "frontend/src/components/MarketplaceCategories.jsx",
+      "path": "frontend/src/components/hubs/WelcomeAppearance.jsx",
       "action": "add",
-      "sha256": "646fcdc8c0071d6fb3e649fe0063d06096fee65a94189cf92a4384da0ed71b1c",
+      "sha256": "4d89f5adcf0ba1f2787f425fb094e596d924f00cb9719ce575a0d98c659ddf6d",
       "previous_sha256": null
     },
     {
-      "path": "frontend/src/components/shared/welcomeSession.js",
+      "path": "frontend/src/components/shared/WelcomeCard.jsx",
       "action": "add",
-      "sha256": "5f80049440390174a0165ed6d67cb5b8e53d913b66681421abdb8211af214b3f",
+      "sha256": "2bb3c1f2117f22a911055bea71a5df8c0c2d4db962707f8eceafe028319b4dd8",
       "previous_sha256": null
     },
     {
-      "path": "frontend/src/components/shared/HubIcon.jsx",
+      "path": "frontend/src/components/shared/welcomeCovers.css",
       "action": "add",
-      "sha256": "8deb0012a7e1cc95d2d9625e64059a05240543c4415baa481b647cc99571cf7c",
+      "sha256": "debeb6a3ac086082f635f634ce3ba3c8aa8f4f66ba269ca466aa631c2105b9ef",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/convenience-320.webp",
+      "action": "add",
+      "sha256": "a364dfb5b0423f77a0ee629a0059d0226ffa29023632283735a5ebb522e1edef",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/convenience-640.webp",
+      "action": "add",
+      "sha256": "48b6b9a52782ffc98e0e329ef684d5d3db359254f15d556f6118bd6c24c9a173",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/convenience-960.webp",
+      "action": "add",
+      "sha256": "c9f66013b4a3c5e85fed74563ea6f6e20e0a8f6ccef887a2b765c40d3c880469",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/delivery-320.webp",
+      "action": "add",
+      "sha256": "923669528eb37ac15625bf1376cd485f318cf0a53f70eb7bcd1ab05b9ee09323",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/delivery-640.webp",
+      "action": "add",
+      "sha256": "3e7375eccf2e28781ba7a8feb9ed6e707fcd8f1d5154ffda8834775c5abab9fe",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/delivery-960.webp",
+      "action": "add",
+      "sha256": "cc19636a7494d092290957c6a501b4071c3519608f77905070098614af7cafed",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/food-320.webp",
+      "action": "add",
+      "sha256": "2909a83c1fc1c303a5975fb79821a96966a8b15ee82580f16ef06668767d9b83",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/food-640.webp",
+      "action": "add",
+      "sha256": "294762094e004bf25f54b205418b8bb69fe64ec6547e057ca978e5f92fd40383",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/food-960.webp",
+      "action": "add",
+      "sha256": "56dd15680b166a9762d022078e213e65e8bd0b5488c767787445ae99274a06e0",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/hardware-320.webp",
+      "action": "add",
+      "sha256": "1ff0f33c17717d1e824edc4aaeed7cde4630330f95f0489c74e4ef254921103b",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/hardware-640.webp",
+      "action": "add",
+      "sha256": "93cbc7aa3c2b69395eda40c5bb8008bb689e585f7d5bfb9b97a84003bcaba6c5",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/hardware-960.webp",
+      "action": "add",
+      "sha256": "8b869834d5bbfc470cc74f9e73cf6cdae35f48d7d808be973d78a433d2498685",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/marketplace-320.webp",
+      "action": "add",
+      "sha256": "f12a6349f143e7d6cc99d82719e51cd81650ef6e54a06fb30a9e9c4a7184d85d",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/marketplace-640.webp",
+      "action": "add",
+      "sha256": "65e0d1116b07a8baa2f771471a1711ded94d73922de9d5d6e1535d0c4f90618d",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/marketplace-960.webp",
+      "action": "add",
+      "sha256": "42756e970b229ffcad2d36ca530a2408a1593f04cc9e0a39f9ab10ce2dc9b937",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/ride-320.webp",
+      "action": "add",
+      "sha256": "b67f05857d8a8e510e17e14bedb2f28cef39028100762e3f953b77aaa76ba59a",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/ride-640.webp",
+      "action": "add",
+      "sha256": "3d75b735de6f26827ba61b15fea56d002f28c74f6d3980ef8899458f57f0880e",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/ride-960.webp",
+      "action": "add",
+      "sha256": "a9d23b08b7b3544f6eafb1fde07d28abf022ee41f61b3c93288861797bba57ae",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/services-320.webp",
+      "action": "add",
+      "sha256": "a17032f1f9d46eb674304b6a685164bb6771aa524ef5b478fea2cedf57b34d89",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/services-640.webp",
+      "action": "add",
+      "sha256": "dac4c45e2b6dca96083b56473d2a288ec9c6aa0408321fe8b4c43876f5875fe9",
+      "previous_sha256": null
+    },
+    {
+      "path": "frontend/public/images/welcome/services-960.webp",
+      "action": "add",
+      "sha256": "e134b332703122a4a50d4da02bf5d26024ffd66ce5290c9d061ff3e6244803a0",
       "previous_sha256": null
     }
   ]

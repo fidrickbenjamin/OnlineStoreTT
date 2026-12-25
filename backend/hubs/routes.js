@@ -16,6 +16,7 @@ import * as catalogueTools from './catalogueTools.js';
 import {routeScope,requireFullAdmin} from './permissions.js';
 import {auditMiddleware,auditList} from './adminAudit.js';
 import {saveHubSettings} from './hubSettings.js';
+import {saveWelcomeCovers,uploadWelcomeCover} from './welcomeCovers.js';
 import * as storeCategories from './storeCategories.js';
 import * as catalogue from './catalogue.js';
 import * as maps from './maps.js';
@@ -121,6 +122,8 @@ router.get('/admin/staff',requireFullAdmin,catchAsync(staff.staffList));
 router.post('/admin/staff/:id',requireFullAdmin,catchAsync(staff.saveStaff));
 router.get('/admin/audit',requireFullAdmin,catchAsync(auditList));
 router.put('/admin/hub-settings',catchAsync(saveHubSettings));
+router.put('/admin/welcome-covers',catchAsync(saveWelcomeCovers));
+router.post('/admin/welcome-covers/image',limit('welcome-cover-images',20,3600000),catchAsync(uploadWelcomeCover));
 router.post('/admin/catalogue-image',limit('catalogue-images',20,3600000),catchAsync(catalogueTools.uploadImage));
 router.post('/admin/businesses/:id/import-products',catchAsync(catalogueTools.importProducts));
 
