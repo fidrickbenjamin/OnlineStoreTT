@@ -4,6 +4,7 @@ import {Job,Business,Menu,StoreCategory,RestaurantAccount} from './models.js';
 import {integer,text,fail} from './rules.js';
 export const PURCHASES=['food','convenience','hardware'];
 export const attentionQueries=(now=new Date())=>({
+ restaurantIssue:{kind:'food','foodOps.attention':{$exists:true,$nin:[null,'']},status:{$nin:['Completed','Cancelled']}},
  acceptance:{kind:{$in:PURCHASES},status:'Requested',businessAccepted:{$ne:true}},
  quote:{status:'Requested'},
  expired:{status:'Quoted','quote.expiresAt':{$lte:now}},

@@ -1,97 +1,96 @@
-# Tactical Trends Marketplace — Image welcome & admin cover update
-Prepared 24 December 2026
+# Tactical Trends Marketplace — Restaurant partner portal
 
-## What to install
-This is an incremental source update for your CURRENT project after tactical-trends-premium-welcome-update.zip. Keep that previous welcome update installed: its Home, Header, category browser, base welcome CSS, icons and session helper are still required and are not unnecessarily repeated here.
+Release date: 25 December 2026
+Incremental source update for the latest Marketplace version (including the PayPal and Mobanking payment fixes, commercial pricing/settlement updates and image-based welcome screens).
 
-Back up your project first. Extract this ZIP into a temporary folder, then merge its backend and frontend folders into your existing OnlineStore folder. Replace matching files and retain every new file and image. Do not replace entire project folders with these smaller update folders.
+## Install
 
-Deploy/restart the backend with the updated files, and build the frontend from the frontend folder:
+1. Commit or back up your current source before applying this archive.
+2. Extract this ZIP into a temporary directory. Merge its `backend` and `frontend` folders into the corresponding folders of your existing OnlineStore project. Replace only the files listed in UPDATE-MANIFEST.json. Do not delete or replace entire folders.
+3. Build the frontend from PowerShell:
 
-    cd "E:\Web Projects\OnlineStore\frontend"
-    npm run build
+   ```powershell
+   cd "E:\Web Projects\OnlineStore\frontend"
+   npm run build
+   ```
 
-Deploy the generated frontend build using your existing hosting process. If the backend serves frontend/build, ensure the rebuilt frontend reaches that deployment. Generated build output is intentionally not in this ZIP. This package does not deploy to your live site by itself.
+4. Return to the project root. Commit the source changes and deploy through your usual GitHub / Render process. The backend also needs redeployment/restart. If your current Render setup relies on a committed frontend build rather than building React during deployment, commit the newly generated build using your existing deployment procedure. The ZIP itself contains no build output.
+5. Verify on local/staging first and run one small controlled pilot restaurant order before enabling staff on all restaurants.
 
-No new dependencies, configuration files or environment variables are required. Your existing Cloudinary configuration is used only for optional custom uploads. Bundled default artwork works without image-storage credentials.
+No additional npm packages are required. Existing environment files, backend/app.js, CORS, frontend PaymentMethod.jsx, splash screens, customer payment handlers, build folders, dependency folders, and test fixtures are not included. MongoDB schema additions are applied by the existing Mongoose models; no deletion, seeding or blanket data migration is required.
 
-## What customers receive
-- Seven photographic welcome choices: Marketplace, Food, Convenience, Hardware, Service, Ride and Delivery.
-- Coordinated Caribbean-inspired original artwork, with titles added by the app rather than embedded in the images.
-- A featured Marketplace banner, three hub columns on desktop and two on phones; the body scrolls independently on shorter screens.
-- Dark gradient overlays, white labels, small icons and a restrained seasonal badge.
-- Automatic responsive selection of bundled 320, 640 and 960 pixel WebP assets. Images reserve their layout space and hub images load lazily.
-- An icon fallback if a cover is unavailable; a broken image never removes the navigation link.
+## Important: bank details encryption
 
-Existing once-per-tab welcome behaviour, direct-link bypass, Explore hubs navigation, separate Marketplace categories and paused-hub handling are retained. Property Hub remains in existing navigation and is not added to this chooser.
+The portal encrypts account numbers and optional Mobanking mobile IDs using AES-256-GCM before storing them, and only returns full details to authorised finance administrators. Owners see masked values; kitchen and manager staff cannot access the banking or financial routes.
 
-## Find the new admin controls
-Open Admin → Hub Operations → Hub settings. Scroll below Hub visibility & announcements to Welcome screen appearance. This requires full administrator access or Hub settings permission.
+The existing stable `JWT_SECRET` is used as the encryption key source by default, so no new environment setting is necessary. For independent key management, set `HUB_BANK_ENCRYPTION_KEY` to a strong randomly generated secret on the backend **before any restaurant enters bank information**. Keep the configured key securely backed up and unchanged. If using the JWT fallback, do not rotate JWT_SECRET without first arranging migration/re-encryption of the bank records. Switching the encryption key source after bank details are saved makes existing encrypted values unreadable until the original key is restored. Never commit keys or bank account numbers to the repository.
 
-1. Choose the destination using its button.
-2. Choose a cover style:
-   - Included default artwork: uses the ready-made cover shipped in this update.
-   - My uploaded image or image link: choose a file or paste a public HTTPS image URL.
-   - Icon fallback: intentionally use the simpler icon presentation.
-3. For custom artwork, wait for the upload to finish. Uploading does not publish it.
-4. Adjust Horizontal focus and Vertical focus to keep the main subject visible in a cropped card. 50% / 50% centres it.
-5. Review the desktop and phone card previews.
-6. Click Save welcome appearance. This saves the entire set of seven cover choices in one revision-checked update.
+## First restaurant: Chewo's Cuisine (example)
 
-Restore default cover resets the selected destination to its bundled artwork and centres it. Centre image only resets its focal point. Restoring defaults does not delete prior uploaded files from Cloudinary.
+1. Ask the restaurant owner and staff to register individual ordinary customer accounts on Tactical Trends Marketplace. They must know their own passwords; do not share an admin account.
+2. Sign in as a full Tactical Trends administrator. Open **Hub Operations → Restaurant partners**. Select the restaurant using its name.
+3. In Restaurant staff access, enter the verified owner's registered email, choose **Owner**, and select Grant / update access. Confirm the person's identity and exact registered account before granting it.
+4. The owner signs in on the normal login page, opens **My account → Business Centre**, or uses **Food Hub → Restaurant partner portal**. A linked restaurant opens the new workspace. Existing restaurant applicant/owner links remain recognised. A user linked to multiple restaurants can switch between them; the API checks membership on every request. The Other business / application centre option retains access to non-restaurant businesses and applications.
+5. The owner can grant manager and kitchen roles by existing registered email and revoke linked staff. Full Tactical Trends administrators can grant additional owners. The original owner on a pre-existing business remains recognised; to change that original ownership, review the business account with Tactical Trends rather than attempting to revoke the original owner through the linked-staff list.
+6. The owner should add account holder, NBD account number, type and optionally Mobanking mobile ID under **Earnings & payouts**. A finance administrator verifies the details independently in Restaurant partners. Changes require renewed verification.
 
-The separate Save hub settings button above continues to control labels, order and availability. Saving covers does not change those operational settings, delivery rates or payment settings. A conflict message means settings changed elsewhere: refresh, review the latest settings and reapply your intended edits.
+## Access
 
-## Your separate image ZIP
-The companion tactical-trends-hub-cover-images.zip contains seven ready-to-upload WebP images, each exactly 1200 × 800 pixels:
-- marketplace-cover.webp
-- food-cover.webp
-- convenience-cover.webp
-- hardware-cover.webp
-- services-cover.webp
-- ride-cover.webp
-- delivery-cover.webp
+| Role | Permitted actions |
+|---|---|
+| Owner | Kitchen orders, history, menu proposals, availability, contact info, hours, logos/covers, staff (manager/kitchen), earnings, bank profile, statement, settlement requests |
+| Manager | Kitchen orders, history, menus, availability and profile settings |
+| Kitchen | View restaurant order cards, accept availability, prepare, update estimated ready time, mark ready, confirm customer collection PIN, raise issues and update dish/variant availability or pause orders |
+| Tactical Trends | Continues using Dispatch & attention, Restaurants & menus, Commercial centre and Business accounts. New Restaurant partners panel for access (full admin), menu decisions (catalogue), bank checks / payouts (finance). Operations staff can resolve restaurant assistance requests in dispatch. |
 
-You do not need to upload these to get the new design: smaller responsive versions are already included as defaults. Keep the companion ZIP for future uploads, replacement artwork or other designs. To upload one, select its matching destination and choose My uploaded image or image link.
+The portal is restricted to food restaurants / bars. It does not create global admin privileges. It uses existing authentication and business records. Suspended/archived restaurants cannot perform new operating writes. Team access changes are recorded in private account audit history.
 
-## Artwork guidance
-Recommended size: 1200 × 800 pixels, landscape 3:2. Put key subjects near the centre, keep some breathing room and avoid adding names, prices or small print to the image. Phone cards crop more tightly than desktop cards; check both previews.
+## Order flow
 
-Accepted uploads: JPG, PNG or WebP up to 8 MB before browser preparation. HEIC must be exported to JPEG first. Existing browser preparation reduces the image to 450 KB or less before upload. The server validates format and size, sends the image to the existing Cloudinary account and limits its stored dimensions. Cloudinary images receive responsive delivery URLs when the URL is compatible; arbitrary external image hosts keep their original URL and do not receive automatic Cloudinary compression.
+Customer submits food request → restaurant accepts availability → Tactical Trends issues final quote and approves costs as before → customer accepts / pays → restaurant starts preparation and enters ETA → restaurant marks ready → admin dispatch or assigned driver performs pickup and delivery. For customer collection, enter the customer's completion PIN at the handover. Admin may still update existing orders.
 
-The supplied images are generated promotional illustrations/photographs inspired by Dominica. They do not document actual listed businesses, actual meals for sale, particular staff, taxi fleets or verified locations.
+Verified NBD, PayPal and ShopDM payments are required before preparing online-paid orders. Accepted cash orders may prepare under your agreed arrangement. Cash verification remains a finance action. The kitchen cannot approve payments, set delivery prices, access customer receipt screenshots or change supplier settlement balances.
 
-## Server behaviour
-New settings-only endpoints:
-- PUT /api/v2/hubs/admin/welcome-covers
-- POST /api/v2/hubs/admin/welcome-covers/image
+A paid order cannot be simply declined. Kitchen can request admin assistance, which is visible in Dispatch & attention and the order timeline. Tactical Trends resolves refunds/cancellations separately.
 
-Both use the existing authenticated admin middleware and settings permission. Uploads are rate limited. Seven known destination keys, cover modes, HTTPS URLs and focal points are validated on the server. Revision conflicts protect against stale overwrites. New fields are stored on the existing HubSettings document; no manual database migration is needed.
+The kitchen board automatically polls approximately every eight seconds while open. Enable optional sound with a tap on the dashboard. Existing queued email service notifies authorised owners/managers and Tactical Trends; no new mail provider is required. This is not guaranteed background push notification when a browser is closed or Render is asleep.
 
-The existing public /api/v2/hubs/config response now includes normalized welcome cover settings. Old settings without this field use the included defaults. Existing hub visibility/order remain authoritative.
+## Menu and pricing
 
-Uploaded covers use the existing CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET already used for catalogue images. Keep these on the backend. No credentials are included here. If custom uploads fail, check that existing image storage is configured; you can continue using the included defaults.
+Owners/managers can edit descriptions, photos, sections, meal sizes/flavours, sides/extras and availability. New items or changes to selling prices, variants, extras or proposed supplier costs are submitted for Tactical Trends approval. Existing live prices remain in effect while changes are pending. Kitchen staff can make items/variants sold out without changing prices.
 
-## Validation and practical limits
-- 49 frontend tests passed across welcome navigation, session behaviour, image cards, admin draft controls, PayPal results and Mobanking UI.
-- 12 backend checks passed for defaults, validation, schema serialization, settings permissions, revision conflicts, limited updates and upload handling. Database writes and Cloudinary upload calls were mocked for these backend checks; live persistence and a real Cloudinary upload were not exercised.
-- Production frontend build passed with existing warnings in unrelated files; no new build warnings in these feature files.
-- Browser review: complete artwork layout at desktop width and in a 390 × 844 phone-sized iframe, including scrolling to the final cards. Review used a static export of the real rendered chooser with test hub configuration, not a live database.
-- The real admin component was reviewed in a local Redux-backed preview with sample settings: destination selection, desktop/phone previews, custom mode, disabled save for an empty custom image, and restoration to default. This was not a production login or real upload/save.
-- No deployment, real payments, physical phone tests or traffic-capacity certification were performed.
-- The previously documented unrelated ProductItem.test.jsx expectation failure is outside this update. ProductItem and its test were not changed or packaged.
+Admin: **Restaurant partners → pending menu proposals**. Review proposed selling price and negotiated supplier cost, record your agreement note, and approve or return for revision. A new item or changed cost structure is published as sold out when required; record the agreed actual base/variant/extra purchase prices in **Commercial centre → food → selected restaurant**. Then enable availability through the restaurant portal / admin menu. When a proposal includes a new supplier cost, save the actual negotiated costs after approval (even where the final agreement repeats the previous cost) before the partner enables availability. Prices in confirmed orders are preserved. A changed live item invalidates stale proposals; return for revision or resubmit.
 
-## Exclusions and payment preservation
-This ZIP contains only the 12 changed/new source files and 21 responsive default images, plus this README and a checksum manifest. It excludes backend/app.js, CORS configuration, all environment/config.env files, generated build output, node_modules, lockfiles, tests and QA previews. PaymentMethod.jsx is excluded.
+The purchasing cost is still controlled by Tactical Trends' existing Commercial centre. A partner suggestion does not automatically change supplier agreements or historical order snapshots.
 
-Existing payment implementations were preserved. Shared Hub models and controllers have only the cover schema and public-config additions; no financial fields or order/payment handlers were changed. The routing and permissions changes add only the new cover endpoints and their settings scope.
+## Settlement process
 
-## Check after deploying
-1. Open Explore hubs and confirm all seven images (or only enabled hubs) appear. Your own ?skipSplash=true links still bypass automatic welcome.
-2. Check phone scrolling, labels, close button and each destination.
-3. In Hub settings, choose Food Hub, change to a custom cover, upload a supplied image, adjust focus and save. Refresh and verify persistence and the public chooser.
-4. Try Restore default cover, save and confirm the built-in food cover returns.
-5. Pause a hub using the existing visibility controls and confirm it disappears from the chooser; restore it if this was only a test.
-6. Confirm your existing Marketplace categories, PayPal and Mobanking paths still work.
+The restaurant ledger already records the amount owed when preparation starts; the new portal separates:
+- food sales paid by customers (gross food value)
+- accrued agreed restaurant entitlement, excluding delivery fees and marketplace margin
+- amounts already paid, including historical cash payments
+- outstanding but not yet eligible
+- eligible cleared balances; reserved payout amount; paid settlement history.
 
-To roll back, restore the seven replaced source files from your backup, remove the five new source files and the welcome image folder, rebuild the frontend and restart/redeploy the backend. Old application code ignores the additive welcomeCovers field retained in the database.
+Payout eligibility is deliberately conservative: completed food order, verified payment, recorded supplier cost, due under agreed terms, and not already paid. For Mobanking, verified customer bank funds are required. Cash held by a driver must be reconciled. For PayPal / ShopDM, record actual provider settlement in the existing Commercial centre before that order becomes eligible. Older orders lacking a verified cost/payment record stay available for manual review in Business accounts. Immediate terms allow requests as soon as these conditions are satisfied; fortnightly and monthly use the existing agreed due dates. A restaurant may request its available amount at the end of its trading day.
+
+Owner opens Earnings & payouts → Use available balance (or enter smaller amount) → Request NBD payout. One active payout reserves the account and the allocated orders. Legacy ledger payments/adjustments are blocked until the request resolves, preventing simultaneous duplicate settlement. The owner may cancel a Requested payout before processing begins.
+
+Admin:
+1. Open Restaurant partners and select the restaurant showing Requested.
+2. Verify the NBD account and eligibility. Review allocations.
+3. Confirm checks and click Begin manual transfer. This changes the request to Processing and claims it. Do not send another transfer if a request is already Processing; check bank history for the first attempt.
+4. Make the actual payment manually through the NBD app or banking channel. Copy helpers are available on authorised finance screens.
+5. After confirming success in bank history, enter the actual transfer reference, confirm and click Record successful transfer. The payout and a negative payment entry in the existing supplier ledger are recorded atomically. Duplicate references cannot be allocated to another restaurant payout.
+6. If no transfer occurred, enter a reason and Reject & release. For a Processing request, only reject after checking bank records. If transfer status is uncertain, leave Processing until reconciled. Do not retry a transfer merely because the website response was interrupted.
+
+This portal does not initiate or automate NBD money transfers. A completed payout is not a new customer payment. Confirmed bank transfer entries cannot be reversed using the ordinary cash reversal option; investigate returned funds and record a verified finance correction through Tactical Trends. Never mark a transfer paid before actual funds move.
+
+## Validation performed
+
+- 119 backend tests passed against a disposable MongoDB instance, including 14 restaurant-specific integration tests and prior pricing, Mobanking, PayPal and welcome cover suites.
+- 54 targeted React tests passed across restaurant portal, welcome navigation/appearance, PayPal result and Mobanking components.
+- Browser inspection of actual restaurant components with sample data at desktop and 390px mobile widths; the preview did not use live customers, orders or bank accounts.
+- Frontend production build checked. Existing unrelated lint warnings in the project may still appear.
+- No live deployment, real NBD/PayPal transfer, real Cloudinary upload or real notification mail was performed in this development session.
+

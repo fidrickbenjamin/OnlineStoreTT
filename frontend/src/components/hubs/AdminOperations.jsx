@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useHubQuery} from '../../redux/api/hubApi';
 import {Field,ErrorBox,JobCards,Notifications} from './HubUI';
-const attentionLabels={acceptance:'Awaiting business acceptance',quote:'Awaiting a quote',expired:'Expired quotes',payment:'Payment reviews',dispatch:'Awaiting a driver',offers:'Unaccepted driver offers',ready:'Ready for pickup',late:'Preparation estimates overdue',refund:'Paid cancellations to review',cash:'Driver cash to reconcile'};
+const attentionLabels={restaurantIssue:'Restaurant assistance requests',acceptance:'Awaiting business acceptance',quote:'Awaiting a quote',expired:'Expired quotes',payment:'Payment reviews',dispatch:'Awaiting a driver',offers:'Unaccepted driver offers',ready:'Ready for pickup',late:'Preparation estimates overdue',refund:'Paid cancellations to review',cash:'Driver cash to reconcile'};
 export default function AdminOperations({businesses}){
  const [filters,setFilters]=useState({status:'active',kind:'',business:'',payment:'',stage:'',attention:'',from:'',to:'',search:''}),[search,setSearch]=useState(''),[page,setPage]=useState(1);
  useEffect(()=>{const timer=setTimeout(()=>{setFilters(v=>({...v,search}));setPage(1);},350);return()=>clearTimeout(timer);},[search]);

@@ -1,3 +1,4 @@
+import {activePayout,noActivePayout} from './partnerAccess.js';
 import Order from '../models/order.js';
 import {BusinessTerms} from '../commercial/models.js';
 import {dueDate} from '../commercial/rules.js';
@@ -17,7 +18,7 @@ function charge(j){
 }
 export async function accountState(business,date){
  const b=await Business.findById(business).select('name type archived').lean();if(!b)fail('Business not found.',404);
- const [doc,jobs,retail,terms]=await Promise.all([RestaurantAccount.findById(business).lean(),Job.find({business,kind:{$in:['food','convenience','hardware']}}).select('+commercial commercialVersion kind businessName itemsCents restaurantDueCents commissionCents foodOps foodReady status payment paymentMethod quote fulfilment merchantSettled createdAt timeline').sort({createdAt:1}).lean(),Order.find({'commercial.lines.supplier':{$in:[String(business),new mongoose.Types.ObjectId(String(business))]}}).select('+commercial orderStatus paymentInfo itemsPrice shippingAmount orderItems createdAt timeline').sort({createdAt:1}).lean(),BusinessTerms.findById(business).lean()]);
+ const [doc,jobs,retail,terms]=await Promise.all([RestaurantAccount.findById(business).select('+payouts').lean(),Job.find({business,kind:{$in:['food','convenience','hardware']}}).select('+commercial commercialVersion kind businessName itemsCents restaurantDueCents commissionCents foodOps foodReady status payment paymentMethod quote fulfilment merchantSettled createdAt timeline').sort({createdAt:1}).lean(),Order.find({'commercial.lines.supplier':{$in:[String(business),new mongoose.Types.ObjectId(String(business))]}}).select('+commercial orderStatus paymentInfo itemsPrice shippingAmount orderItems createdAt timeline').sort({createdAt:1}).lean(),BusinessTerms.findById(business).lean()]);
  for(const o of retail){const lines=o.commercial.lines.filter(l=>String(l.supplier)===String(business)&&l.inventory!=='prepaid'),known=lines.every(l=>l.costKnown);if(!lines.length)continue;const began=['Processing','Shipped','Delivered'].includes(o.orderStatus)||o.timeline?.some(t=>/Processing|Shipped|Delivered/i.test(t.message));jobs.push({_id:String(o._id),kind:'marketplace',commercialVersion:1,commercial:{costKnown:known,terms:lines[0]?.terms},restaurantDueCents:known?lines.reduce((sum,l)=>sum+l.quantity*l.purchaseUnitCents,0):undefined,itemsCents:lines.reduce((sum,l)=>sum+l.quantity*l.sellingUnitCents,0),status:o.orderStatus==='Cancelled'?'Cancelled':o.orderStatus,payment:o.paymentInfo?.status,quote:{feeCents:Math.round((o.shippingAmount||0)*100)},foodOps:began?{preparingAt:o.timeline?.find(t=>/Processing|Shipped|Delivered/i.test(t.message))?.createdAt||o.createdAt}:{},createdAt:o.createdAt});}
  jobs.sort((a,b)=>+new Date(a.createdAt)-+new Date(b.createdAt));
  const range=dayRange(date),entries=doc?.entries||[],reversed=new Set(entries.filter(e=>e.type==='reversal').map(e=>e.reverses));
@@ -33,7 +34,7 @@ export async function accountState(business,date){
  // Historical statements end at the selected day's midnight. Current balance
  // includes later entries, shown separately so a backdated view cannot hide debt.
  const closing=opening+charges-legacyPaid-paid+adjustments;
- return {business:{id:id(b),name:b.name,type:b.type,archived:Boolean(b.archived)},terms,revision:doc?.revision||0,date:range.date,summary:{openingCents:opening,foodCents:charges,legacyPaidCents:legacyPaid,paymentsCents:paid,adjustmentsCents:adjustments,closingCents:closing,currentBalanceCents:balance,reviewCount:rows.filter(r=>r.reviewRequired).length,unknownCostCount:rows.filter(r=>r.costUnknown).length,overdueCents:rows.filter(r=>r.overdue).reduce((sum,r)=>sum+Math.max(0,r.outstandingCents),0),creditLimitCents:terms?.creditLimitCents,creditLimitExceeded:terms?.creditLimitCents!=null&&balance>terms.creditLimitCents},orders:rows,entries:entries.map(e=>({...e,id:id(e),reversed:reversed.has(id(e))})),from:range.from,to:range.to};
+ return {business:{id:id(b),name:b.name,type:b.type,archived:Boolean(b.archived)},terms,payoutHold:activePayout(doc)?.status||null,revision:doc?.revision||0,date:range.date,summary:{openingCents:opening,foodCents:charges,legacyPaidCents:legacyPaid,paymentsCents:paid,adjustmentsCents:adjustments,closingCents:closing,currentBalanceCents:balance,reviewCount:rows.filter(r=>r.reviewRequired).length,unknownCostCount:rows.filter(r=>r.costUnknown).length,overdueCents:rows.filter(r=>r.overdue).reduce((sum,r)=>sum+Math.max(0,r.outstandingCents),0),creditLimitCents:terms?.creditLimitCents,creditLimitExceeded:terms?.creditLimitCents!=null&&balance>terms.creditLimitCents},orders:rows,entries:entries.map(e=>({...e,id:id(e),reversed:reversed.has(id(e))})),from:range.from,to:range.to};
 }
 export async function accounts(req,res){const businesses=await Business.find().select('_id').lean();const rows=await Promise.all(businesses.map(b=>accountState(b._id,req.query.date)));res.set('Cache-Control','private, no-store').json({date:dayRange(req.query.date).date,accounts:rows.map(({business,summary})=>({business,summary}))});}
 export async function account(req,res){res.set('Cache-Control','private, no-store').json(await accountState(req.params.id,req.query.date));}
@@ -41,7 +42,7 @@ export async function addEntry(req,res){
  const v=req.body,requestKey=text(v.requestKey,80);if(!/^[a-zA-Z0-9-]{12,80}$/.test(requestKey))fail('Refresh the payment form and retry.');
  const hash=crypto.createHash('sha256').update(JSON.stringify({...v,revision:undefined})).digest('hex');
  let doc=await RestaurantAccount.findById(req.params.id);const previous=doc?.entries.find(e=>e.requestKey===requestKey);if(previous){if(previous.requestHash!==hash)fail('This payment key was used for different details.',409);return res.json({reused:true,entry:previous});}
- const state=await accountState(req.params.id),revision=integer(v.revision,0,Number.MAX_SAFE_INTEGER);if(revision!==state.revision)fail('Business account changed. Refresh before recording a payment.',409);
+ const state=await accountState(req.params.id),revision=integer(v.revision,0,Number.MAX_SAFE_INTEGER);if(state.payoutHold)fail('A restaurant payout reserves this account. Resolve it in Restaurant partners before recording other entries.',409);if(revision!==state.revision)fail('Business account changed. Refresh before recording a payment.',409);
  const reference=text(v.reference,160),note=text(v.note,400),recipient=text(v.recipient,100);if(!reference)fail('Enter a payment reference or adjustment reason.');
  const entry={_id:new mongoose.Types.ObjectId(),requestKey,requestHash:hash,type:v.type,reference,note,recipient,by:req.user._id,at:new Date(),recordedAt:new Date(),allocations:[]};
  const active=state.entries.filter(e=>!e.reversed&&e.type!=='reversal');
@@ -63,13 +64,13 @@ export async function addEntry(req,res){
   const row=state.orders.find(r=>r.id===v.job);if(!row?.reviewRequired)fail('Choose a cancelled prepared order awaiting review.',409);const approved=cents(v.amount);if(approved>row.chargeCents)fail('Reviewed business amount cannot exceed the original business amount.');
   entry.job=row.id;entry.deltaCents=approved-row.chargeCents;
  }else if(v.type==='reversal'){
-  const old=state.entries.find(e=>e.id===v.entry);if(!old||old.type==='reversal'||old.reversed)fail('This entry cannot be reversed.',409);if(['review','supplierCredit'].includes(old.type)&&state.entries.some(e=>e.type==='payment'&&!e.reversed&&e.allocations?.some(a=>a.job===old.job)))fail('Reverse linked restaurant payments before reversing this review.',409);
+  const old=state.entries.find(e=>e.id===v.entry);if(!old||old.type==='reversal'||old.reversed)fail('This entry cannot be reversed.',409);if(old.payoutId)fail('A confirmed restaurant transfer requires a separate verified funds-return correction. Do not reverse it as cash.',409);if(['review','supplierCredit'].includes(old.type)&&state.entries.some(e=>e.type==='payment'&&!e.reversed&&e.allocations?.some(a=>a.job===old.job)))fail('Reverse linked restaurant payments before reversing this review.',409);
   entry.reverses=old.id;entry.deltaCents=-old.deltaCents;entry.allocations=(old.allocations||[]).map(a=>({job:a.job,amountCents:-a.amountCents}));
  }else fail('Choose a supported business account entry.');
  // One document per restaurant makes payment allocation and audit append atomic,
  // without requiring a replica-set transaction or mutating old order amounts.
  if(!doc){try{await RestaurantAccount.create({_id:req.params.id,revision:0,entries:[]});}catch(e){if(e.code!==11000)throw e;}}
- const result=await RestaurantAccount.findOneAndUpdate({_id:req.params.id,revision,'entries.requestKey':{$ne:requestKey}},{$push:{entries:entry},$inc:{revision:1}},{new:true,runValidators:true});
+ const result=await RestaurantAccount.findOneAndUpdate({_id:req.params.id,revision,...noActivePayout,'entries.requestKey':{$ne:requestKey}},{$push:{entries:entry},$inc:{revision:1}},{new:true,runValidators:true});
  if(!result){doc=await RestaurantAccount.findById(req.params.id);const same=doc?.entries.find(e=>e.requestKey===requestKey);if(same&&same.requestHash===hash)return res.json({reused:true,entry:same});fail('Business account changed. Refresh before recording another payment.',409);}
  res.status(201).json({entry});
 }

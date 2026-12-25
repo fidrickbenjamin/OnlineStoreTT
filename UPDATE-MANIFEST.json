@@ -1,207 +1,141 @@
 {
-  "update": "Image welcome covers and admin appearance controls",
-  "date": "2026-12-24",
-  "requires": "tactical-trends-premium-welcome-update.zip installed",
-  "source_file_count": 12,
-  "asset_file_count": 21,
-  "files": [
-    {
-      "path": "backend/hubs/models.js",
-      "action": "replace",
-      "sha256": "1c932832ed9b911208a60fbc2a4edac23c986bf51fd8dc0dce944df0f4ad574b",
-      "previous_sha256": "80a20b708ae6f8ebd644e7ef5dd8ebf73802dd4b044de64fbbe263c8aad263ef"
-    },
+  "release": "Restaurant partner portal",
+  "releaseDate": "2026-12-25",
+  "installation": "Merge into the latest existing OnlineStore source tree; overlay listed files only.",
+  "sourceFiles": [
     {
       "path": "backend/hubs/controllers.js",
       "action": "replace",
-      "sha256": "0e1a5041735f74c76f8ad9cc3dcde95d7c58e4450c38b79f1ac33864350a9789",
-      "previous_sha256": "b1e7c651c87e89ce3fe7953ca713f3fa4297a10809f81dd6d8635a05dc224aab"
+      "sha256": "f1b7fd0613c86c12bc57b7dbbd7624dd3534351a4245cc652bc5a33365dc3496"
     },
     {
-      "path": "backend/hubs/routes.js",
+      "path": "backend/hubs/menuFields.js",
+      "action": "add",
+      "sha256": "8320f9c6f65723565faf394a256da7824f0fdcdbfade26fcdd6158ced358b71a"
+    },
+    {
+      "path": "backend/hubs/models.js",
       "action": "replace",
-      "sha256": "908c109b65381a3022bea13f7b1be4ab106c885dca390bbd95e7041116641e5e",
-      "previous_sha256": "a22b2f1fcf977716fc23f3bbc8b0faa35630b7a27d31480ebf43978a73f5d8d5"
+      "sha256": "4e64081d5a3c5cc8e8bfc9a8bdb80fd6df98da427f798473fdf116378b14574e"
+    },
+    {
+      "path": "backend/hubs/operations.js",
+      "action": "replace",
+      "sha256": "8fac38b8e145871fd2a69a191d72c12b0b97ab29b6750543078d703591bcb9d4"
+    },
+    {
+      "path": "backend/hubs/partnerAccess.js",
+      "action": "add",
+      "sha256": "3a4103a9ec3062d2fdfdf1c7a47d04cf84cc78374b910f662d1b3967185bfc1f"
+    },
+    {
+      "path": "backend/hubs/partnerFinance.js",
+      "action": "add",
+      "sha256": "1581e9f17ccf5a631b6914a9f23adbc93b85dd7a6d5214bf169626daa4fc40dd"
+    },
+    {
+      "path": "backend/hubs/partnerMenu.js",
+      "action": "add",
+      "sha256": "79739360d553659d4a2bd95f6f644ed5cd676ffcb9e63f3544656c55c2c5ac30"
+    },
+    {
+      "path": "backend/hubs/partnerPortal.js",
+      "action": "add",
+      "sha256": "7c0b9be9acf2a3cd4c72fd834f45a73a1bef0e3ab188147bd0a3f4561e65d6d8"
     },
     {
       "path": "backend/hubs/permissions.js",
       "action": "replace",
-      "sha256": "f7c5ed29a05c3d437d625c9025ce7f1f2f66cde64057deb85fed851dcae4253f",
-      "previous_sha256": "3bf16d105aef2fe7776681daa333380b3feec9db042c76195db1bb9ed28f2ebb"
+      "sha256": "e4c9b7a2e3f0f008a0c361be9c82288c7a7e7978838c5fef832e83186ceff9bb"
     },
     {
-      "path": "backend/hubs/welcomeRules.js",
-      "action": "add",
-      "sha256": "0c4f49b64ba9e8aa36c4a49f4e9aed5f6f8de1f7dad53ef426327edd1b378465",
-      "previous_sha256": null
-    },
-    {
-      "path": "backend/hubs/welcomeCovers.js",
-      "action": "add",
-      "sha256": "97d82cd33a863d10c97105a0c17b32bf4bc4633875e248f41f3084d545a4f00d",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/src/components/CategorySplash.jsx",
+      "path": "backend/hubs/restaurantAccounts.js",
       "action": "replace",
-      "sha256": "bad33ae30e9c07d417463809e992b7aa7d1d8fdddfd4dba1414ef27c6f058095",
-      "previous_sha256": "c0affdceab586b8c3004ebe1253244aaee6d17c7d8d85bc041fd1e8713a800e7"
+      "sha256": "1d7d58485cfb7300bbc18007d6f665617370812a8d9d868e6bc6baf749a00f6e"
     },
     {
-      "path": "frontend/src/components/hubs/ItemPhotoEditor.jsx",
+      "path": "backend/hubs/routes.js",
       "action": "replace",
-      "sha256": "e49c4c75ad96454b6ce07c6d04ba019d54d86edf77458bc9237a97668dc48e51",
-      "previous_sha256": "66ae9a0f2764d86c702aee8c9778eb30efdafa0923385ce63ec3f20002398338"
+      "sha256": "43637e8fbd6cdc6d46b8c103f7c69eb693cd316f348a29d8ebe4dc386785244d"
     },
     {
-      "path": "frontend/src/components/hubs/AdminSettingsPanels.jsx",
+      "path": "backend/services/hubNotifications.js",
       "action": "replace",
-      "sha256": "49d9d6b928ec1593633e8bb02d08ae25001fee23cf262c83b46e3585a3c06a62",
-      "previous_sha256": "f22d188b18533bef3d3730210e8f34d5a4ed37df80a32bec471697d0eba2f54f"
+      "sha256": "9c3bdb06f3d3cca9ecaa2aeada218318e8afe7b39607c07b33d307920a923f2a"
     },
     {
-      "path": "frontend/src/components/hubs/WelcomeAppearance.jsx",
-      "action": "add",
-      "sha256": "4d89f5adcf0ba1f2787f425fb094e596d924f00cb9719ce575a0d98c659ddf6d",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/Activity.jsx",
+      "action": "replace",
+      "sha256": "8e926394c88479093c87198dbb459ce4e8d0884bb1e51b19a33db90b302f6c8d"
     },
     {
-      "path": "frontend/src/components/shared/WelcomeCard.jsx",
-      "action": "add",
-      "sha256": "2bb3c1f2117f22a911055bea71a5df8c0c2d4db962707f8eceafe028319b4dd8",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/AdminHubs.jsx",
+      "action": "replace",
+      "sha256": "228c1d123f02bad214fc379323fab668ac1dc15ff68a1bc7179e8a70c5f2d99e"
     },
     {
-      "path": "frontend/src/components/shared/welcomeCovers.css",
-      "action": "add",
-      "sha256": "debeb6a3ac086082f635f634ce3ba3c8aa8f4f66ba269ca466aa631c2105b9ef",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/AdminOperations.jsx",
+      "action": "replace",
+      "sha256": "c8c63c4e8ca3e8a55cef805b920886a3736b19eb546cc74dd8771d5ef5b9b618"
     },
     {
-      "path": "frontend/public/images/welcome/convenience-320.webp",
+      "path": "frontend/src/components/hubs/AdminRestaurantPartners.jsx",
       "action": "add",
-      "sha256": "a364dfb5b0423f77a0ee629a0059d0226ffa29023632283735a5ebb522e1edef",
-      "previous_sha256": null
+      "sha256": "cc70626b360115e7abdb8b1d3164a3ea0994d601b68e6db461aab1e7df7e4495"
     },
     {
-      "path": "frontend/public/images/welcome/convenience-640.webp",
-      "action": "add",
-      "sha256": "48b6b9a52782ffc98e0e329ef684d5d3db359254f15d556f6118bd6c24c9a173",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/AdminRestaurants.jsx",
+      "action": "replace",
+      "sha256": "4688bd057e57f9b9b3d01b7017b596296711e0a6fbc1b8b70e45e87437e8985d"
     },
     {
-      "path": "frontend/public/images/welcome/convenience-960.webp",
-      "action": "add",
-      "sha256": "c9f66013b4a3c5e85fed74563ea6f6e20e0a8f6ccef887a2b765c40d3c880469",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/BusinessCentre.jsx",
+      "action": "replace",
+      "sha256": "7cd52b769044a267df19db364f6c72baba1f02c757189691a27c1fd3be5c9b04"
     },
     {
-      "path": "frontend/public/images/welcome/delivery-320.webp",
-      "action": "add",
-      "sha256": "923669528eb37ac15625bf1376cd485f318cf0a53f70eb7bcd1ab05b9ee09323",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/FoodHub.jsx",
+      "action": "replace",
+      "sha256": "1a5c8433a2f3d958db26531181caa9b4b7dd8b48e2938784ca5c502ed0f3fc44"
     },
     {
-      "path": "frontend/public/images/welcome/delivery-640.webp",
-      "action": "add",
-      "sha256": "3e7375eccf2e28781ba7a8feb9ed6e707fcd8f1d5154ffda8834775c5abab9fe",
-      "previous_sha256": null
+      "path": "frontend/src/components/hubs/RestaurantAccounts.jsx",
+      "action": "replace",
+      "sha256": "24db8d01baead0bcedf66c7b61b30c78df086747e6bb3f40081bfd5f1f64bb78"
     },
     {
-      "path": "frontend/public/images/welcome/delivery-960.webp",
+      "path": "frontend/src/components/hubs/RestaurantPortal.jsx",
       "action": "add",
-      "sha256": "cc19636a7494d092290957c6a501b4071c3519608f77905070098614af7cafed",
-      "previous_sha256": null
+      "sha256": "5e2f5f31cab0f20e9e570a7b7966b409f4652631c7ea5417247535961d4f993a"
     },
     {
-      "path": "frontend/public/images/welcome/food-320.webp",
+      "path": "frontend/src/components/hubs/RestaurantPortalFinance.jsx",
       "action": "add",
-      "sha256": "2909a83c1fc1c303a5975fb79821a96966a8b15ee82580f16ef06668767d9b83",
-      "previous_sha256": null
+      "sha256": "894e5ea5e2810c1a18fae73531ca78eb74eaf70a9cd9156cf0cf6a2d50632b95"
     },
     {
-      "path": "frontend/public/images/welcome/food-640.webp",
+      "path": "frontend/src/components/hubs/RestaurantPortalMenu.jsx",
       "action": "add",
-      "sha256": "294762094e004bf25f54b205418b8bb69fe64ec6547e057ca978e5f92fd40383",
-      "previous_sha256": null
+      "sha256": "b0a9a33930a9f5d574fc93d3ed4377caeb79d21590b3027d7c8b90ae9fad9663"
     },
     {
-      "path": "frontend/public/images/welcome/food-960.webp",
+      "path": "frontend/src/components/hubs/restaurantPortal.css",
       "action": "add",
-      "sha256": "56dd15680b166a9762d022078e213e65e8bd0b5488c767787445ae99274a06e0",
-      "previous_sha256": null
+      "sha256": "40c87c45450edbaeeff4d5013230427f5c5a8ec947376dff38c6f82b4da06279"
     },
     {
-      "path": "frontend/public/images/welcome/hardware-320.webp",
+      "path": "frontend/src/components/hubs/restaurantPortalUI.jsx",
       "action": "add",
-      "sha256": "1ff0f33c17717d1e824edc4aaeed7cde4630330f95f0489c74e4ef254921103b",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/hardware-640.webp",
-      "action": "add",
-      "sha256": "93cbc7aa3c2b69395eda40c5bb8008bb689e585f7d5bfb9b97a84003bcaba6c5",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/hardware-960.webp",
-      "action": "add",
-      "sha256": "8b869834d5bbfc470cc74f9e73cf6cdae35f48d7d808be973d78a433d2498685",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/marketplace-320.webp",
-      "action": "add",
-      "sha256": "f12a6349f143e7d6cc99d82719e51cd81650ef6e54a06fb30a9e9c4a7184d85d",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/marketplace-640.webp",
-      "action": "add",
-      "sha256": "65e0d1116b07a8baa2f771471a1711ded94d73922de9d5d6e1535d0c4f90618d",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/marketplace-960.webp",
-      "action": "add",
-      "sha256": "42756e970b229ffcad2d36ca530a2408a1593f04cc9e0a39f9ab10ce2dc9b937",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/ride-320.webp",
-      "action": "add",
-      "sha256": "b67f05857d8a8e510e17e14bedb2f28cef39028100762e3f953b77aaa76ba59a",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/ride-640.webp",
-      "action": "add",
-      "sha256": "3d75b735de6f26827ba61b15fea56d002f28c74f6d3980ef8899458f57f0880e",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/ride-960.webp",
-      "action": "add",
-      "sha256": "a9d23b08b7b3544f6eafb1fde07d28abf022ee41f61b3c93288861797bba57ae",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/services-320.webp",
-      "action": "add",
-      "sha256": "a17032f1f9d46eb674304b6a685164bb6771aa524ef5b478fea2cedf57b34d89",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/services-640.webp",
-      "action": "add",
-      "sha256": "dac4c45e2b6dca96083b56473d2a288ec9c6aa0408321fe8b4c43876f5875fe9",
-      "previous_sha256": null
-    },
-    {
-      "path": "frontend/public/images/welcome/services-960.webp",
-      "action": "add",
-      "sha256": "e134b332703122a4a50d4da02bf5d26024ffd66ce5290c9d061ff3e6244803a0",
-      "previous_sha256": null
+      "sha256": "a1b1e1341a39aaf31e67032c9a5dfe81921480add48c4034911a2f09aacfcde5"
     }
+  ],
+  "excluded": [
+    "backend/app.js",
+    "all environment files",
+    "build",
+    "node_modules",
+    "package lock files",
+    "tests and QA fixtures",
+    "PaymentMethod.jsx"
   ]
 }

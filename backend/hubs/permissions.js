@@ -6,6 +6,12 @@ export const requireScope=(...scopes)=>(req,res,next)=>scopes.some(scope=>can(re
 export const requireFullAdmin=(req,res,next)=>fullAdmin(req.user)?next():next(new ErrorHandler('A full administrator account is required.',403));
 export function routeScope(req,res,next){
  if(fullAdmin(req.user))return next();const p=req.path,m=req.method;
+ if(p.startsWith('/partner-restaurants')){
+ if(m==='GET')return requireScope('catalogue','finance')(req,res,next);
+ if(p.endsWith('/members'))return requireFullAdmin(req,res,next);
+ if(p.includes('/menu/'))return requireScope('catalogue')(req,res,next);
+ return requireScope('finance')(req,res,next);
+ }
  if(/^\/(mail|staff|audit)/.test(p))return requireFullAdmin(req,res,next);
  if(/^\/(commercial|subscriptions|business-accounts|restaurant-accounts|reconciliation|payouts)/.test(p))return requireScope('finance')(req,res,next);
  if(p==='/summary'||p==='/jobs')return requireScope('operations','finance')(req,res,next);
