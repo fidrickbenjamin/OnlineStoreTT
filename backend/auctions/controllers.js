@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import { AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund } from './models.js';
+import { AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund, AuctionBudget, AuctionBudgetLedger } from './models.js';
 import { tx, config, requireOpen, audit, adjust, same, id, key, amount, lotFields, videoId, hostRoom, settleExpired, nextBid, due, bid } from './engine.js';
+import { categoryOf, categoryFilter, categoryInput, categoryEnabled, sellerAllowed, practiceAllowed, requirePractice, PRACTICE_TERMS, budgetView, loadBudget, finishBudgetPurchase, releaseLeader } from './budgets.js';
 import { fail, text, integer } from '../hubs/rules.js';
 import { fullAdmin } from '../hubs/permissions.js';
 import { Driver, Settings } from '../hubs/models.js';
@@ -101,6 +102,7 @@ const publicLot = l => ({
 const publicRoom = r => ({
   _id: r._id,
   title: r.title,
+  category: categoryOf(r),
   description: r.description,
   sellerName: r.sellerName,
   videoId: r.videoId,
@@ -141,6 +143,7 @@ const purchaseView = (p, staff = false) => {
 const sellerPurchase = p => ({
   _id: p._id,
   item: p.item,
+  category: categoryOf(p),
   handle: p.handle,
   winningCents: p.winningCents,
   commissionCents: p.commissionCents,
@@ -170,6 +173,9 @@ export async function publicConfig(req, res) {
   const c = await config();
   json(res, {
     enabled: c.enabled,
+    openEnabled: c.openEnabled, practiceEnabled: c.practiceEnabled,
+    openTerms: c.openTerms, openCapCents: c.openCapCents,
+    termsRevision: c.openTermsRevision||0, practiceTerms: PRACTICE_TERMS,
     depositCents: c.depositCents,
     depositMode: c.depositMode,
     terms: c.terms,
@@ -179,6 +185,7 @@ export async function publicConfig(req, res) {
 }
 export async function list(req, res) {
   const rooms = await AuctionRoom.find({
+    category: { $ne: 'practice' },
     status: {
       $in: ['Scheduled', 'Live', 'Ended']
     }
@@ -218,8 +225,39 @@ export async function snapshot(roomId) {
   };
 }
 export async function room(req, res) {
+  if (!(await AuctionRoom.exists({_id:id(req.params.id),category:{$ne:'practice'}}))) fail('Auction not found.',404);
   json(res, await snapshot(req.params.id));
 }
+export async function practiceRoom(req,res) {
+  await requirePractice(req.user);
+  if(!(await AuctionRoom.exists({_id:id(req.params.id),category:'practice'}))) fail('Practice auction not found.',404);
+  json(res,await snapshot(req.params.id));
+}
+export async function practiceRooms(req,res) {
+  await requirePractice(req.user);
+  const rooms=await AuctionRoom.find({category:'practice',status:{$in:['Scheduled','Live','Ended']}}).sort({scheduledAt:-1}).limit(50);
+  json(res,{rooms:rooms.map(publicRoom)});
+}
+async function budgetAccount(user) {
+  const rows=await AuctionBudget.find({user:user._id}).lean();
+  return {open:budgetView(rows.find(b=>b.category==='open')),practice:budgetView(rows.find(b=>b.category==='practice')),practiceAllowed:await practiceAllowed(user)};
+}
+export async function setBudget(req,res) {
+  const v=req.body, category=categoryInput(v.category);
+  if(category==='secure') fail('Verified coins require actual payment verification.');
+  if(v.terms!==true) fail('Accept the responsible bidding terms before setting a budget.');
+  const b=await tx(async s=>{
+    const c=await requireOpen(s,category);
+    if(category==='practice') await requirePractice(req.user,s);
+    const w=await AuctionWallet.findById(req.user._id).session(s);
+    if(!w?.handle) fail('Choose an auction username first.');
+    if(v.termsRevision!==(c.openTermsRevision||0)) fail('Auction terms changed. Refresh and review them.',409);
+    const total=amount(v.amount,100,category==='practice'?100000000:c.openCapCents);
+    return loadBudget(s,req.user._id,category,total,c,integer(v.revision,0,1e9));
+  });
+  json(res,{budget:budgetView(b)});
+}
+
 export async function placeBid(req, res) {
   json(res, await bid(req.user, req.params.id, req.body));
 }
@@ -241,10 +279,12 @@ export async function me(req, res) {
     user: u
   }).sort({
     createdAt: -1
-  }).limit(100).select("room lot amountCents createdAt").lean()]);
+  }).limit(100).select("room lot amountCents createdAt category").lean()]);
   const c = await config();
   json(res, {
     wallet: walletPublic(wallet),
+    budgets: await budgetAccount(req.user),
+    budgetLedger: await AuctionBudgetLedger.find({user:u}).sort({createdAt:-1}).limit(100).lean(),
     ledger,
     bids,
     seller,
@@ -258,7 +298,8 @@ export async function me(req, res) {
 }
 export async function wallet(req, res) {
   json(res, {
-    wallet: walletPublic(await AuctionWallet.findById(req.user._id))
+    wallet: walletPublic(await AuctionWallet.findById(req.user._id)),
+    budgets: await budgetAccount(req.user)
   });
 }
 export async function profile(req, res) {
@@ -331,6 +372,7 @@ export async function studio(req, res) {
     user: req.user._id
   }).select('+bank');
   if (!seller) return json(res, {
+    practiceAllowed: await practiceAllowed(req.user),
     seller: null,
     rooms: [],
     purchases: []
@@ -346,6 +388,7 @@ export async function studio(req, res) {
   }).limit(150)]);
   json(res, {
     seller: sellerView(seller),
+    practiceAllowed: await practiceAllowed(req.user),
     rooms,
     purchases: sales.map(sellerPurchase)
   });
@@ -405,30 +448,33 @@ export async function uploadLotPhoto(req, res) {
   return uploadImage(req, res);
 }
 export async function createRoom(req, res) {
-  const v = req.body;
+  const v = req.body, category=categoryInput(v.category ?? 'secure');
   const r = await tx(async s => {
     const seller = await sellerApproved(req.user, s),
-      c = await requireOpen(s);
+      c = await requireOpen(s,category);
+    if(!sellerAllowed(seller,category)) fail('Admin has not approved this auction category for your seller account.',403);
+    if(category==='practice') await requirePractice(req.user,s);
     const title = text(v.title, 100),
       description = text(v.description, 1000),
       scheduledAt = new Date(v.scheduledAt);
     if (!title || !description || !Number.isFinite(scheduledAt.getTime())) fail('Complete auction title, description and schedule.');
     if (!Array.isArray(v.lots) || !v.lots.length || v.lots.length > 40) fail('Add 1–40 products to the auction.');
-    const lots = v.lots.map(l => lotFields(l, c));
+    const lots = v.lots.map(l => lotFields(l, {depositCents:category==='secure'?c.depositCents:0}));
     if (lots.some(l => l.startCents < l.depositCents)) fail('The starting price must be at least the refundable bidding deposit.');
     const [r] = await AuctionRoom.create([{
       seller: seller._id,
       sellerName: seller.name,
+      category,
       title,
       description,
       videoId: videoId(v.videoId),
       scheduledAt,
       lots,
       commissionBps: seller.commissionBps ?? c.commissionBps,
-      depositMode: c.depositMode,
+      depositMode: category==='secure'?c.depositMode:'none',
       deadlineHours: c.deadlineHours,
-      methods: c.methods,
-      terms: c.terms,
+      methods: category==='practice'?['SIMULATED']:c.methods,
+      terms: category==='secure'?c.terms:category==='open'?c.openTerms:PRACTICE_TERMS,
       pickup: seller.pickup,
       community: seller.community
     }], {
@@ -468,9 +514,11 @@ export async function control(req, res) {
       if (!target) fail('Product not found.', 404);
       r.lots.pull(target._id);
     } else if (action === 'start') {
-      await requireOpen(s);
+      await requireOpen(s,categoryOf(r));
+      const seller=await AuctionSeller.findById(r.seller).session(s);
+      if(!seller||seller.status!=='Approved'||!sellerAllowed(seller,categoryOf(r))) fail('Seller is not approved for this category.',403);
       if (r.status !== 'Scheduled') fail('Auction has already started or ended.');
-      if (!r.videoId) fail('Attach the YouTube Live video before starting.');
+      if (!r.videoId && categoryOf(r)!=='practice') fail('Attach the YouTube Live video before starting.');
       if (await AuctionRoom.exists({
         seller: r.seller,
         status: 'Live',
@@ -480,7 +528,7 @@ export async function control(req, res) {
       }).session(s)) fail('This seller already has a live auction.', 409);
       r.status = 'Live';
     } else if (action === 'openLot') {
-      await requireOpen(s);
+      await requireOpen(s,categoryOf(r));
       if (r.status !== 'Live' || l) fail('Wait for the active lot to finish.');
       const target = r.lots.id(id(v.lot));
       if (!target || target.state !== 'Queued') fail('Choose an unsold queued item.');
@@ -495,7 +543,7 @@ export async function control(req, res) {
       l.endAt = undefined;
       r.activeDeadline = undefined;
     } else if (action === 'resume') {
-      await requireOpen(s);
+      await requireOpen(s,categoryOf(r));
       if (!l || l.state !== 'Paused') fail('No paused lot.');
       l.state = 'Active';
       l.endAt = new Date(now + Math.max(1000, l.remainingMs));
@@ -511,7 +559,7 @@ export async function control(req, res) {
     } else if (action === 'cancel') {
       if (!fullAdmin(req.user) && l) fail('Ask an administrator to cancel an active lot.', 403);
       if (!['Scheduled', 'Live'].includes(r.status)) fail('Auction already ended.');
-      if (l?.leader) await adjust(s, l.leader, l.depositCents, -l.depositCents, 'auction-cancelled', l._id, req.user._id);
+      if (l?.leader) { if(categoryOf(r)==='secure') await adjust(s,l.leader,l.depositCents,-l.depositCents,'auction-cancelled',l._id,req.user._id); else await releaseLeader(s,r,l,'auction-cancelled',req.user._id); }
       if (l) {
         l.state = 'Cancelled';
         l.endAt = undefined;
@@ -535,8 +583,8 @@ export async function chat(req, res) {
   const message = text(req.body.message, 240);
   if (!message) fail('Enter a message.');
   await tx(async s => {
-    await requireOpen(s);
     const r = await AuctionRoom.findById(id(req.params.id)).session(s);
+    if (r) {await requireOpen(s,categoryOf(r));if(categoryOf(r)==='practice') await requirePractice(req.user,s);}
     if (!r || r.status !== 'Live') fail('Chat is available during a live auction.');
     if (r.muted.some(x => same(x, req.user._id))) fail('You have been muted in this auction.', 403);
     const w = await AuctionWallet.findById(req.user._id).session(s);
@@ -638,6 +686,7 @@ async function submitProof(req, purpose, requested) {
         value = requested;
       if (purpose === 'purchase') {
         p = await ownPurchase(req, s);
+        if(categoryOf(p)==='practice') fail('Practice purchases cannot accept real payment evidence.',409);
         value = due(p);
         if (p.payment !== 'Due' || !p.method || p.method !== 'NBD' || value == null || value <= 0) fail('This purchase is not accepting a MoBanking upload.', 409);
       } else if ((await AuctionProof.countDocuments({
@@ -738,6 +787,12 @@ export async function checkout(req, res) {
   const v = req.body;
   const out = await tx(async s => {
     const p = await ownPurchase(req, s);
+    if(categoryOf(p)==='practice'){
+      await requirePractice(req.user,s);
+      if(v.action!=='simulateCheckout'||p.payment!=='Due'||p.stage!=='Won') fail('Invalid practice checkout.',409);
+      p.fulfilment='collection';p.feeCents=0;p.driverCents=0;p.quoteAccepted=true;p.method='SIMULATED';p.stage='Checkout';
+      notice(p,'Simulated checkout — no funds or delivery',req.user._id);await p.save({session:s});return p;
+    }
     if (p.payment !== 'Due' || p.stage !== 'Won' && p.stage !== 'Checkout' || p.method) fail('Payment or fulfilment has already been arranged. Contact admin to change it.', 409);
     if (v.action === 'address') {
       if (!['collection', 'delivery'].includes(v.fulfilment)) fail('Choose collection or delivery.');
@@ -792,10 +847,12 @@ export async function checkout(req, res) {
   });
 }
 export async function recordPaid(s, p, actor, ref) {
+  if(categoryOf(p)==='practice') fail('Practice purchases cannot be financially reconciled.',409);
   if (p.payment === 'Paid') fail('Payment already reconciled.', 409);
-  if (!['Due', 'Review'].includes(p.payment) || due(p) == null || p.depositState !== 'Reserved') fail('Missing confirmed checkout or valid deposit state.', 409);
+  if (!['Due', 'Review'].includes(p.payment) || due(p) == null || (categoryOf(p)==='secure'?p.depositState !== 'Reserved':p.budgetState!=='Committed')) fail('Missing confirmed checkout or valid deposit state.', 409);
   if (due(p) > 0) await reconcile(s, 'incoming', ref, due(p), p._id, actor);
-  if (p.depositMode === 'apply') {
+  if(categoryOf(p)==='open') await finishBudgetPurchase(s,p,actor,'paid');
+  else if (p.depositMode === 'apply') {
     await adjust(s, p.user, 0, -p.depositCents, 'deposit-applied', p._id, actor);
     p.depositState = 'Applied';
   } else {
@@ -821,6 +878,7 @@ export async function sellerAction(req, res) {
       if (p.stage !== 'Checkout' || !(p.payment === 'Paid' || p.method === 'COD' && p.payment === 'Due')) fail('Order must be paid or confirmed for COD.');
       p.stage = 'Ready';
     } else if (v.action === 'requestPayout') {
+      if(categoryOf(p)==='practice') fail('Practice purchases have no payout.',409);
       if (p.payment !== 'Paid' || p.stage !== 'Delivered' || p.settledAt) fail('Only paid, completed sales can be settled.');
       p.payoutRequestedAt = p.payoutRequestedAt || new Date();
     } else fail('Invalid seller action.');
@@ -844,7 +902,7 @@ export async function receipt(req, res) {
       "'": '&apos;'
     })[c]),
     ref = `TT-AUC-${String(p._id).slice(-8).toUpperCase()}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600"><rect width="900" height="600" rx="30" fill="#112920"/><rect x="35" y="35" width="830" height="530" rx="26" fill="none" stroke="#dcb864" stroke-width="2"/><g fill="#fff" font-family="Arial,sans-serif" text-anchor="middle"><text x="450" y="110" font-size="26" fill="#dcb864">TACTICAL TRENDS · AUCTION HUB</text><text x="450" y="186" font-size="48" font-weight="bold">CONGRATULATIONS!</text><text x="450" y="253" font-size="36">@${escape(p.handle)}</text><text x="450" y="307" font-size="24">${escape(p.item.slice(0, 52))}</text><text x="450" y="395" font-size="60" fill="#e8bf6d" font-weight="bold">EC$${(p.winningCents / 100).toFixed(2)}</text><text x="450" y="443" font-size="21">Winning bid · ${escape(ref)}</text><text x="450" y="483" font-size="18">${escape(p.wonAt.toISOString())}</text><text x="450" y="532" font-size="17" fill="#c6d4c9">Auction result confirmation · not a payment receipt</text></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600"><rect width="900" height="600" rx="30" fill="#112920"/><rect x="35" y="35" width="830" height="530" rx="26" fill="none" stroke="#dcb864" stroke-width="2"/><g fill="#fff" font-family="Arial,sans-serif" text-anchor="middle"><text x="450" y="110" font-size="26" fill="#dcb864">TACTICAL TRENDS · AUCTION HUB</text><text x="450" y="186" font-size="48" font-weight="bold">CONGRATULATIONS!</text><text x="450" y="253" font-size="36">@${escape(p.handle)}</text><text x="450" y="307" font-size="24">${escape(p.item.slice(0, 52))}</text><text x="450" y="395" font-size="60" fill="#e8bf6d" font-weight="bold">EC$${(p.winningCents / 100).toFixed(2)}</text><text x="450" y="443" font-size="21">Winning bid · ${escape(ref)}</text><text x="450" y="483" font-size="18">${escape(p.wonAt.toISOString())}</text><text x="450" y="532" font-size="17" fill="#c6d4c9">${categoryOf(p)==='practice'?'PRACTICE ONLY · no real purchase':'Auction result confirmation · not a payment receipt'}</text></g></svg>`;
   res.set({
     'Content-Type': 'image/svg+xml; charset=utf-8',
     'Cache-Control': 'private, no-store',
@@ -855,6 +913,7 @@ export async function receipt(req, res) {
   res.send(svg);
 }
 export async function emailWinner(p) {
+  if(categoryOf(p)==='practice') return;
   try {
     const user = await User.findById(p.user).select('email');
     if (user?.email) await queueMail({
@@ -901,7 +960,7 @@ export async function adminData(req, res) {
   }]), AuctionRefund.find().sort({
     createdAt: -1
   }).limit(120).lean()]);
-  const revenue = await AuctionPurchase.aggregate([{
+  const revenuePipeline = [{$match:{category:{$ne:'practice'}}},{
     $group: {
       _id: null,
       paidSales: {
@@ -958,8 +1017,19 @@ export async function adminData(req, res) {
         }
       }
     }
-  }]);
+  }];
+  const revenue=await AuctionPurchase.aggregate(revenuePipeline);
+  const revenueByCategory={};
+  for(const category of ['secure','open']) {
+    revenueByCategory[category]=(await AuctionPurchase.aggregate([{$match:categoryFilter(category)},...revenuePipeline.slice(1)]))[0]||{};
+  }
+  const budgetAccounts=await AuctionBudget.find({category:'open'}).sort({updatedAt:-1}).limit(200).populate('user','name email').lean();
+  const handles=await AuctionWallet.find({_id:{$in:budgetAccounts.map(b=>b.user?._id).filter(Boolean)}}).select('handle').lean();
+  for(const b of budgetAccounts)b.handle=handles.find(w=>same(w._id,b.user?._id))?.handle;
+  const practiceAccounts=await AuctionWallet.find({practiceAllowed:true}).select('handle').sort({updatedAt:-1}).limit(200).lean();
   json(res, {
+    budgetAccounts,practiceAccounts,
+    revenueByCategory,
     settings,
     sellers: sellers.map(sellerView),
     rooms,
@@ -983,9 +1053,11 @@ export async function saveSettings(req, res) {
       number: text(v.bank?.number, 80),
       mobile: text(v.bank?.mobile, 40)
     },
-    terms = text(v.terms, 4000);
+    terms = text(v.terms, 4000), openTerms=text(v.openTerms,4000);
   if (typeof v.enabled !== 'boolean' || !['apply', 'release'].includes(v.depositMode) || !Array.isArray(v.methods) || !v.methods.length || v.methods.some(m => !['NBD', 'COD', 'EXTERNAL'].includes(m)) || new Set(v.methods).size !== v.methods.length) fail('Choose the auction operating and payment settings.');
   if (v.enabled && (!bank.name || !bank.holder || !bank.number || terms.length < 30 || v.confirmTerms !== true)) fail('Configure the auction bank account and agreed wallet/auction terms before enabling monetary participation.');
+  if(v.openEnabled===true && (openTerms.length<30||v.confirmOpenTerms!==true)) fail('Review and approve the responsible bidding terms for Open Auctions.');
+  if(v.openEnabled===true && v.methods.includes('NBD') && (!bank.name||!bank.holder||!bank.number)) fail('Configure the receiving account for MoBanking purchase payments.');
   const fields = {
     enabled: v.enabled,
     bank,
@@ -999,10 +1071,21 @@ export async function saveSettings(req, res) {
   const out = await tx(async s => {
     const c = await config(s);
     if (c.revision !== v.revision) fail('Settings changed. Refresh and try again.', 409);
-    if (!v.enabled && c.enabled && (await AuctionRoom.exists({
-      status: 'Live'
-    }).session(s))) fail('End or cancel live auctions before disabling participation.', 409);
+    const extras={};
+    for(const [field,category] of [['enabled','secure'],['openEnabled','open'],['practiceEnabled','practice']]){
+      if(v[field]===undefined && field!=='enabled') continue;
+      if(typeof v[field]!=='boolean') fail('Choose the auction category visibility.');
+      if(!v[field] && c[field] && await AuctionRoom.exists({status:'Live',...categoryFilter(category)}).session(s)) fail('End or cancel live auctions in this category before disabling it.',409);
+      extras[field]=v[field];
+    }
+    if(v.openTerms!==undefined){extras.openTerms=openTerms;if(openTerms!==c.openTerms)extras.openTermsRevision=(c.openTermsRevision||0)+1;}
+    if(v.openCap!==undefined) extras.openCapCents=amount(v.openCap,100,100000000);
+    if(v.openMaxOutstanding!==undefined) extras.openMaxOutstanding=integer(v.openMaxOutstanding,1,20);
+    if(v.openDefaultThreshold!==undefined) extras.openDefaultThreshold=integer(v.openDefaultThreshold,1,10);
+    Object.assign(c,extras);
     Object.assign(c, fields);
+    if(c.openEnabled&&c.methods.includes('NBD')&&(!c.bank.name||!c.bank.holder||!c.bank.number)) fail('Open Auction MoBanking payments require a receiving account.');
+    if(c.openEnabled&&(!c.openTerms||c.openTerms.length<30)) fail('Open Auction requires approved responsible bidding terms.');
     c.revision++;
     await c.save({
       session: s
@@ -1024,6 +1107,12 @@ export async function reviewSeller(req, res) {
       seller: seller._id,
       status: 'Live'
     }).session(s))) fail('Cancel or end the seller’s live auction before suspending access.', 409);
+    for(const [field,category] of [['secureAllowed','secure'],['openAllowed','open'],['practiceAllowed','practice']]){
+      if(v[field]===undefined) continue;
+      if(typeof v[field]!=='boolean') fail('Choose seller category permissions.');
+      if(!v[field] && seller[field]!==false && await AuctionRoom.exists({seller:seller._id,status:'Live',...categoryFilter(category)}).session(s)) fail('End the seller’s live auction before removing its category permission.',409);
+      seller[field]=v[field];
+    }
     seller.status = v.status;
     if (!["immediate", "fortnightly", "monthly"].includes(v.frequency || "immediate")) fail("Choose the seller settlement frequency.");
     seller.settlementFrequency = v.frequency || "immediate";
@@ -1092,6 +1181,16 @@ export async function adminPurchase(req, res) {
     const p = await AuctionPurchase.findById(id(req.params.id)).session(s);
     if (!p) fail('Purchase not found.', 404);
     if (v.revision !== p.revision) fail('Purchase changed. Refresh before continuing.', 409);
+    if(categoryOf(p)==='practice'){
+      if(v.action==='practicePay'&&p.payment==='Due'&&p.stage==='Checkout'&&p.method==='SIMULATED'){
+        await finishBudgetPurchase(s,p,req.user._id,'paid');p.payment='Paid';p.paidAt=new Date();
+      }else if(v.action==='practiceComplete'&&p.payment==='Paid'&&['Checkout','Ready'].includes(p.stage)){
+        p.stage='Delivered';
+      }else if(v.action==='cancel'&&p.payment==='Due'&&['Won','Checkout','Ready'].includes(p.stage)){
+        await finishBudgetPurchase(s,p,req.user._id,'cancel');p.payment='Cancelled';p.stage='Cancelled';
+      }else fail('Practice purchases support simulation only. No real payment or settlement is allowed.',409);
+      notice(p,'Practice '+v.action,req.user._id);await p.save({session:s});await audit(s,req.user._id,'practice-'+v.action,p._id);return p;
+    }
     if (v.action === 'quote') {
       if (p.method || p.payment !== 'Due' || p.fulfilment !== 'delivery') fail('A delivery quote can only change before checkout confirmation.');
       p.feeCents = amount(v.fee, 0, 100000);
@@ -1161,11 +1260,17 @@ export async function adminPurchase(req, res) {
       if (p.payment !== 'RefundPending' || v.verified !== true) fail('Confirm that the external refund was not sent.');
       p.payment = 'Paid';
     } else if (v.action === 'cancel') {
-      if (p.payment !== 'Due' || !['Won', 'Checkout', 'Ready'].includes(p.stage) || p.depositState !== 'Reserved') fail('Only unpaid, uncollected orders without an active payment review can be cancelled. Contact finance for other reversals.');
+      if (p.payment !== 'Due' || !['Won', 'Checkout', 'Ready'].includes(p.stage) || (categoryOf(p)==='secure'?p.depositState !== 'Reserved':p.budgetState!=='Committed')) fail('Only unpaid, uncollected orders without an active payment review can be cancelled. Contact finance for other reversals.');
       if (!text(v.note, 300)) fail('Enter the cancellation reason.');
       if (p.method && v.verified !== true) fail('Confirm no external or cash payment has been received.', 409);
-      await adjust(s, p.user, p.depositCents, -p.depositCents, 'purchase-cancelled', p._id, req.user._id);
-      p.depositState = 'Released';
+      if(categoryOf(p)==='open') {
+        const c=await config(s);
+        if(v.nonPayment===true && new Date(p.deadline)>new Date()) fail('Wait until the payment deadline before marking a non-payment incident.',409);
+        await finishBudgetPurchase(s,p,req.user._id,'cancel',v.nonPayment===true,c.openDefaultThreshold);
+      } else {
+        await adjust(s,p.user,p.depositCents,-p.depositCents,'purchase-cancelled',p._id,req.user._id);
+        p.depositState='Released';
+      }
       p.payment = 'Cancelled';
       p.stage = 'Cancelled';
     } else fail('Unknown purchase operation.');
@@ -1239,6 +1344,7 @@ export async function refundWallet(req, res) {
 export async function roomAccess(req, res) {
   const r = await AuctionRoom.findById(id(req.params.id));
   if (!r) fail('Auction not found.', 404);
+  if(categoryOf(r)==='practice') await requirePractice(req.user);
   const seller = await AuctionSeller.findById(r.seller),
     host = fullAdmin(req.user) || seller?.status === 'Approved' && same(seller.user, req.user._id);
   json(res, {
@@ -1304,4 +1410,31 @@ export async function driverProgress(req, res) {
   json(res, {
     stage: p.stage
   });
+}
+
+export async function manageBidder(req,res){
+  const v=req.body, handle=text(v.handle,24).toLowerCase();
+  if(!handle||!['suspend','restore','allowPractice','revokePractice'].includes(v.action)||!text(v.note,300)) fail('Enter username, action and reason.');
+  await tx(async s=>{
+    const w=await AuctionWallet.findOne({handleKey:handle}).session(s);
+    if(!w) fail('Auction username not found.',404);
+    if(['allowPractice','revokePractice'].includes(v.action)){
+      w.practiceAllowed=v.action==='allowPractice';await w.save({session:s});
+    }else{
+      let b=await AuctionBudget.findOne({user:w._id,category:'open'}).session(s);
+      if(!b)b=new AuctionBudget({user:w._id,category:'open'});
+      b.suspended=v.action==='suspend';b.restrictionNote=text(v.note,300);if(!b.suspended)b.defaults=0;
+      b.revision++;await b.save({session:s});
+    }
+    await audit(s,req.user._id,'bidder-'+v.action,w._id,v.note);
+  });
+  json(res,{ok:true});
+}
+export async function remindOverdue(p){
+  if(categoryOf(p)!=='open') return;
+  try{
+    const u=await User.findById(p.user).select('email');
+    if(u?.email) await queueMail({email:u.email,subject:'Tactical Trends auction payment overdue',text:'Your winning auction purchase is overdue. Sign in to Auction Hub to arrange payment. Further open bids are restricted until resolved.'},'auction-overdue:'+p._id);
+    await AuctionPurchase.updateOne({_id:p._id},{$set:{reminderQueuedAt:new Date()}});
+  }catch{console.error('Auction payment reminder could not be queued.');}
 }

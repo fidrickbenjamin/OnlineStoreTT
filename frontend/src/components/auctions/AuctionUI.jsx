@@ -8,7 +8,8 @@ export const coins = n => (Number(n || 0) / 100).toFixed(2);
 export const methodName = m => ({
   NBD: 'MoBanking',
   COD: 'Cash on delivery',
-  EXTERNAL: 'Arrange payment separately'
+  EXTERNAL: 'Arrange payment separately',
+  SIMULATED:'Practice payment (no funds)'
 })[m] || m;
 export const date = v => v ? new Date(v).toLocaleString('en-DM', {
   timeZone: 'America/Dominica'

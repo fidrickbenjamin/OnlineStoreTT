@@ -67,7 +67,7 @@ async function broadcast(ch) {
 }
 router.get('/rooms/:id/events', limit('auction-stream', 30, 60000), catchAsync(async (req, res) => {
   if (!(await AuctionRoom.exists({
-    _id: req.params.id
+    _id: req.params.id, category:{$ne:'practice'}
   }))) return res.status(404).json({
     message: 'Auction not found.'
   });
@@ -105,6 +105,9 @@ router.get('/rooms/:id/events', limit('auction-stream', 30, 60000), catchAsync(a
 router.use(auth);
 router.get('/me', run('me'));
 router.get('/wallet', run('wallet'));
+router.get('/practice/rooms', run('practiceRooms'));
+router.get('/practice/rooms/:id', limit('auction-practice-room',100,60000),run('practiceRoom'));
+router.post('/budget', limit('auction-budget',20,60000),run('setBudget'));
 router.put('/seller/bank', limit('auction-seller-bank', 8, 3600000), run('saveSellerBank'));
 router.get('/rooms/:id/access', run('roomAccess'));
 router.post('/profile', limit('auction-handle', 12, 3600000), run('profile'));
@@ -127,6 +130,7 @@ router.get('/driver', run('driverPurchases'));
 router.post('/driver/:id/progress', run('driverProgress'));
 router.use('/admin', requireFullAdmin);
 router.get('/admin', run('adminData'));
+router.post('/admin/bidders',run('manageBidder'));
 router.put('/admin/settings', run('saveSettings'));
 router.post('/admin/sellers/:id', run('reviewSeller'));
 router.get('/admin/sellers/:id/bank', run('sellerBank'));
@@ -151,11 +155,14 @@ const timer = setInterval(async () => {
       if (p) void c.emailWinner(p);
     }
     const unsent = await AuctionPurchase.find({
+      category:{$ne:'practice'},
       emailQueuedAt: {
         $exists: false
       }
-    }).select('user item winningCents').limit(5);
+    }).select('user item winningCents category').limit(5);
     for (const p of unsent) await c.emailWinner(p);
+    const overdue=await AuctionPurchase.find({category:'open',payment:'Due',deadline:{$lt:new Date()},reminderQueuedAt:{$exists:false}}).select('user category').limit(5);
+    for(const p of overdue) await c.remindOverdue(p);
   } catch (e) {
     console.error('Auction expiry check failed:', e.message);
   } finally {

@@ -5,3 +5,30 @@
 /* Keep the time-critical control reachable through the live stream on a phone. */
 .auc-bid-dock>.auc-button{width:100%;font-size:1rem}.auc-dock-meta,.auc-dock-terms{display:none}
 @media(max-width:768px){.auc-live:has(.auc-bid-dock){padding-bottom:145px}.auc-bid-dock{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:70;max-width:560px;margin:auto;background:#173b2b;color:#fff;border:1px solid #58836b;border-radius:16px;padding:.6rem .75rem;box-shadow:0 8px 28px #10221c55}.auc-bid-dock .auc-check{margin:.35rem 0;color:#f5faf4;font-size:.75rem;line-height:1.2}.auc-bid-dock small{color:#f9df9d;display:block;margin:.3rem 0}.auc-bid-dock .auc-button{min-height:42px}.auc-dock-meta{display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:.76rem;color:#f4e0ae}.auc-dock-meta strong{font-variant-numeric:tabular-nums}.auc-dock-terms{display:block;color:#f4e0ae;font-size:.72rem;text-decoration:underline;margin:.2rem 0}.auc-dock-terms:hover{color:#fff}.auc-bid-dock .auc-check input{width:17px;height:17px}.auc-live .auc-panel{scroll-margin-bottom:165px}.auc-heading{padding:.7rem 0}.auc-heading h1{font-size:1.6rem}.auc-heading p{font-size:.85rem;margin:.2rem 0}}
+
+/* Auction categories and separate non-cash budgeting experience */
+.auc-category-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:800;line-height:1.3;padding:.38rem .65rem;border-radius:999px;white-space:normal;background:#e4f3e8;color:#155735}
+.auc-category-badge.open{color:#865004;background:#fff0cd}
+.auc-category-badge.practice{color:#3c5384;background:#e5edff}
+.auc-category-grid,.auc-wallet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.auc-category-card{cursor:pointer;text-align:left;min-width:0;border:1px solid #d8e4da;border-radius:18px;padding:18px;background:#f2faf4;color:#183d2d;box-shadow:0 5px 20px #193d2110}
+.auc-category-card.open{background:#fff8e9;color:#70460c;border-color:#efdcb6}
+.auc-category-card.selected{outline:2px solid currentColor;outline-offset:2px}
+.auc-category-card h3{font-size:1.14rem;margin:12px 0 4px}.auc-category-card p{margin:5px 0 10px;font-size:.9rem}
+.auc-category-card small{font-weight:700}
+.auc-wallet-grid .auc-wallet{margin:0;min-width:0}
+.auc-open-wallet{background:linear-gradient(145deg,#65400e,#a46c20)!important;color:#fffbee!important}
+.auc-practice-wallet{background:linear-gradient(145deg,#25375b,#45649c)!important;color:#fff!important}
+.auc-room-category{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:0 0 15px}
+.auc-room-category .auc-button{margin-left:auto}
+.auc-budget-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:#101c17bb;backdrop-filter:blur(5px)}
+.auc-budget-modal{--auc-ink:#172d25;--auc-muted:#617269;--auc-gold:#edaf43;--auc-border:#dce4dc;--auc-paper:#fff;--auc-soft:#f4f7f2;position:relative;width:min(100%,520px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dce5df;border-radius:22px;padding:23px;box-shadow:0 22px 65px #0005;color:#243a30}
+.auc-budget-modal:focus{outline:none}.auc-budget-close{position:absolute;right:12px;top:9px;border:0;background:#edf1ee;color:#243a30;width:35px;height:35px;border-radius:50%;font-size:1.5rem;z-index:1;cursor:pointer}
+.auc-budget-form{display:grid;gap:12px}.auc-budget-form h2{margin:10px 0 4px;font-size:1.55rem}.auc-budget-form p{margin:4px 0}.auc-budget-title{padding-right:22px}
+.auc-budget-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.auc-budget-options button{border:1px solid #d7dfd8;border-radius:10px;padding:12px 4px;background:#fafcf9;color:#274432;font-weight:800;cursor:pointer}
+.auc-budget-options button.selected{background:#f7e1a7;color:#5b3906;border-color:#b88428;box-shadow:inset 0 0 0 1px #b88428}
+.auc-budget-amount{background:#173d2d;border-radius:12px;color:#fff;display:grid;padding:14px;gap:4px}
+.auc-budget-amount strong{color:#f2d291;font-size:1.4rem}.auc-budget-form .auc-note{font-size:.87rem}
+.auc-budget-form .auc-button{width:100%}
+@media(max-width:600px){.auc-category-grid{gap:9px}.auc-category-card{padding:12px}.auc-category-card h3{font-size:1rem}.auc-category-card p{font-size:.79rem}.auc-wallet-grid{grid-template-columns:1fr}.auc-budget-overlay{padding:9px;align-items:center}.auc-budget-modal{padding:18px;max-height:calc(100dvh - 18px);border-radius:18px}.auc-budget-form{gap:10px}.auc-budget-options button{padding:10px 3px}.auc-room-category .auc-button{margin-left:0}.auc-room-category small{flex-basis:100%}}

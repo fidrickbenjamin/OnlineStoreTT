@@ -3,6 +3,7 @@ import { AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRo
 import { fail, text, cents, integer } from '../hubs/rules.js';
 import { hubPresentation } from '../hubs/hubSettings.js';
 import { Settings } from '../hubs/models.js';
+import { categoryOf, categoryEnabled, sellerAllowed, requirePractice, checkBudget, adjustBudget, releaseLeader } from './budgets.js';
 import { fullAdmin } from '../hubs/permissions.js';
 export const same = (a, b) => a != null && b != null && String(a) === String(b);
 export const id = v => {
@@ -67,10 +68,10 @@ export async function config(session) {
   });
 }
 // Never parallelize operations inside a MongoDB transaction.
-export async function requireOpen(session) {
+export async function requireOpen(session, category = 'secure') {
   const c = await config(session),
     h = await Settings.findById('hubs').session(session || null);
-  if (!c.enabled || hubPresentation(h).find(x => x.key === 'auction')?.enabled === false) fail('Auction participation is currently paused.', 409);
+  if (!categoryEnabled(c, category) || hubPresentation(h).find(x => x.key === 'auction')?.enabled === false) fail('Auction participation is currently paused.', 409);
   return c;
 }
 export async function audit(session, actor, action, target, detail = '') {
@@ -175,10 +176,11 @@ export function bidDeadline(l, now) {
 }
 export function due(p) {
   if (!p.quoteAccepted || p.feeCents == null) return null;
-  return p.winningCents + p.feeCents - (p.depositMode === 'apply' ? p.depositCents : 0);
+  return p.winningCents + p.feeCents - (categoryOf(p) === 'secure' && p.depositMode === 'apply' ? p.depositCents : 0);
 }
 export async function hostRoom(r, user, s, moderation = false) {
   if (!r) fail('Auction not found.', 404);
+  if (categoryOf(r) === 'practice') await requirePractice(user,s);
   if (fullAdmin(user)) return;
   if (moderation && r.moderators.some(x => same(x, user._id))) return;
   const seller = await AuctionSeller.findById(r.seller).session(s || null);
@@ -188,7 +190,9 @@ export async function closeLot(s, r, l, now, actor) {
   if (!['Active', 'Paused'].includes(l.state)) return null;
   let purchase = null;
   if (l.leader && l.currentCents >= l.reserveCents) {
-    const commissionCents = Math.round(l.currentCents * r.commissionBps / 10000);
+    const category = categoryOf(r);
+    if(category !== 'secure') await adjustBudget(s,l.leader,category,{reserved:-l.currentCents,committed:l.currentCents,activeCount:-1},'win-committed',l._id,actor);
+    const commissionCents = category === 'practice' ? 0 : Math.round(l.currentCents * r.commissionBps / 10000);
     [purchase] = await AuctionPurchase.create([{
       room: r._id,
       lot: l._id,
@@ -200,10 +204,13 @@ export async function closeLot(s, r, l, now, actor) {
       description: l.description,
       image: l.image,
       winningCents: l.currentCents,
-      depositCents: l.depositCents,
-      depositMode: r.depositMode,
+      category,
+      budgetState: category === 'secure' ? undefined : 'Committed',
+      depositCents: category === 'secure' ? l.depositCents : 0,
+      depositMode: category === 'secure' ? r.depositMode : 'none',
+      depositState: category === 'secure' ? 'Reserved' : 'Released',
       commissionCents,
-      sellerDueCents: l.currentCents - commissionCents,
+      sellerDueCents: category === 'practice' ? 0 : l.currentCents - commissionCents,
       methods: r.methods,
       deadline: new Date(now + r.deadlineHours * 3600000),
       wonAt: new Date(now),
@@ -215,7 +222,7 @@ export async function closeLot(s, r, l, now, actor) {
     l.state = 'Sold';
     l.result = purchase._id;
   } else {
-    if (l.leader) await adjust(s, l.leader, l.depositCents, -l.depositCents, 'release-unsold', l._id, actor);
+    if (l.leader) { if(categoryOf(r)==='secure') await adjust(s,l.leader,l.depositCents,-l.depositCents,'release-unsold',l._id,actor); else await releaseLeader(s,r,l,'release-unsold',actor); }
     l.state = 'Unsold';
   }
   l.finishedAt = new Date(now);
@@ -262,20 +269,27 @@ export async function bid(user, roomId, body) {
         reused: true
       };
     }
-    await requireOpen(s);
     const r = await AuctionRoom.findById(roomId).session(s),
       l = r?.lots.id(body.lot),
       now = Date.now();
     if (!r || r.status !== 'Live' || !l || !same(r.activeLot, l._id) || l.state !== 'Active' || !l.endAt || l.endAt.getTime() <= now) fail('This auction item is not accepting bids.', 409);
+    const category = categoryOf(r), c = await requireOpen(s,category);
+    if(category==='practice') await requirePractice(user,s);
     if (r.muted.some(x => same(x, user._id))) fail('You have been restricted from participating in this room.', 403);
     const seller = await AuctionSeller.findById(r.seller).session(s);
-    if (!seller || seller.status !== 'Approved') fail('This seller is not currently approved.', 409);
+    if (!seller || seller.status !== 'Approved' || !sellerAllowed(seller,category)) fail('This seller is not currently approved.', 409);
     if (same(seller.user, user._id) || r.moderators.some(x => same(x, user._id))) fail('Hosts and moderators cannot bid in their own auction.', 403);
     const w = await AuctionWallet.findById(user._id).session(s);
     if (!w?.handle) fail('Choose an auction username before bidding.', 409);
     if (body.terms !== true) fail('Accept the auction terms before bidding.');
     if (bidCents !== nextBid(l)) fail('The next bid changed. Review the latest price and try again.', 409);
-    if (!same(l.leader, user._id)) {
+    if (category !== 'secure') {
+      const ownLead = same(l.leader,user._id);
+      const delta = ownLead ? bidCents-l.currentCents : bidCents;
+      await checkBudget(s,user._id,category,c,delta,ownLead);
+      if(l.leader && !ownLead) await releaseLeader(s,r,l,'outbid',user._id);
+      await adjustBudget(s,user._id,category,{available:-delta,reserved:delta,...(!ownLead?{activeCount:1}:{})},'bid-hold',l._id,user._id);
+    } else if (!same(l.leader, user._id)) {
       if (l.leader) await adjust(s, l.leader, l.depositCents, -l.depositCents, 'outbid', l._id, user._id);
       await adjust(s, user._id, -l.depositCents, l.depositCents, 'bid-hold', l._id, user._id);
     }
@@ -294,6 +308,8 @@ export async function bid(user, roomId, body) {
       user: user._id,
       handle: w.handle,
       amountCents: bidCents,
+      category,
+      termsAcceptedAt: new Date(now),
       key: requestKey
     }], {
       session: s

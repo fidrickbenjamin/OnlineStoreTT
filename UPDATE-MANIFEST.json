@@ -1,146 +1,76 @@
 {
-  "release": "2026-12-30",
-  "name": "Tactical Trends Auction Hub",
-  "file_count": 26,
-  "files": [
+  "release": "Auction Hub V2",
+  "date": "2026-12-30",
+  "base": "Existing Auction Hub V1 installed",
+  "productionFiles": [
+    {
+      "path": "backend/auctions/budgets.js",
+      "action": "add",
+      "sha256": "73fdeaadcb5e142a0866502086c4d1ed7291b72b4785f1cd21be8bd75307bdfe"
+    },
     {
       "path": "backend/auctions/controllers.js",
-      "action": "add",
-      "sha256": "bf9a1be2d302ce315d13f283b04dbb62aebf03773b76bde41894ad8545dec1e8"
+      "action": "replace",
+      "sha256": "76820db59629c385923fc2f9a7a3687c70da9bc6592d400d01695c58fb351e5d"
     },
     {
       "path": "backend/auctions/engine.js",
-      "action": "add",
-      "sha256": "f0693635e1b03a2d663ffc4c4de746ca001725b6e009c08727d9677f255f2b64"
+      "action": "replace",
+      "sha256": "fc7b69faf222a0aefd2c37f974fafcbafe7bd3eeddc0e520f908098f7aa31758"
     },
     {
       "path": "backend/auctions/models.js",
-      "action": "add",
-      "sha256": "de01eb4980e0f3d97f86bbcf10b134d0e6c98668d657743d75b6195c2b064c0c"
+      "action": "replace",
+      "sha256": "74dde3fd6c47033ed0d8b09bb1068325c05a534cc256db0255cb6c60fc2808dd"
     },
     {
       "path": "backend/auctions/routes.js",
-      "action": "add",
-      "sha256": "74b61d13ca226c5e35e16f2afb64bc1c2d349fb7be2ae4f0c330bc88ea8ad286"
-    },
-    {
-      "path": "backend/hubs/hubSettings.js",
       "action": "replace",
-      "sha256": "97a882f808a7a5d84b1d9038c4efb21ab82fa74e3e75dda5a407580fa08b27ee"
-    },
-    {
-      "path": "backend/hubs/welcomeRules.js",
-      "action": "replace",
-      "sha256": "4e2898b8e44a93fafccecdd72826e4f29b66c8a6b6d2faa763494f107df25e0d"
-    },
-    {
-      "path": "backend/routes/order.js",
-      "action": "replace",
-      "sha256": "498e84ee26d7ee4d11f9a27047cc3f30c38f3bb99b0b5f251cefb856b94cf0a0"
-    },
-    {
-      "path": "frontend/public/images/welcome/auction.svg",
-      "action": "add",
-      "sha256": "fbbf03f5082f133a32d0a2ca4a542762ec3982ef5541a2d82d36d2256218bf0a"
+      "sha256": "9be6b24e2a595f1258c4d82cbda84e2b303d5fca3317154b8f651cf7c759f7c6"
     },
     {
       "path": "frontend/src/components/auctions/AdminAuctions.jsx",
-      "action": "add",
-      "sha256": "233ddbe6061ae0e1da525b05c2947c0fc735ed377c42dc836fd8cfc05292420e"
+      "action": "replace",
+      "sha256": "a6973950fdeec2d52c868d9d299d5f20af82591fd15f26fe0dc72b55445e25d6"
     },
     {
       "path": "frontend/src/components/auctions/AuctionAccount.jsx",
-      "action": "add",
-      "sha256": "a141a72e5d88c5d38d2ce835c7a9a22271b2c9141881a87a5d4ad8d9739528e6"
+      "action": "replace",
+      "sha256": "0a24876ea64baa55d9ac0c17f702c99b89936c44becb306ee182441451364c3b"
     },
     {
-      "path": "frontend/src/components/auctions/AuctionDriver.jsx",
+      "path": "frontend/src/components/auctions/AuctionBudget.jsx",
       "action": "add",
-      "sha256": "c958692e62b594e2615b5dffa17d13a84e860153fbf70a2c8e7c1f84d0f2fe65"
+      "sha256": "9cb9d1a877312702b1299eb9d509b8cc0be747518c811d56126675f913a1d2e0"
     },
     {
       "path": "frontend/src/components/auctions/AuctionHub.jsx",
-      "action": "add",
-      "sha256": "9d83e297f0f01fb563055dbbac4833b9387546d76db3bb48a184eb967cb0f958"
+      "action": "replace",
+      "sha256": "86ff34527d5bd93d86f4d52a02f7bbc5a749441f39eeb98c2b6d44febcb11d9c"
     },
     {
       "path": "frontend/src/components/auctions/AuctionRoom.jsx",
-      "action": "add",
-      "sha256": "ad96bdc54b80ec63be14740500c357af0dce7e808a12328d18468f33995db8cc"
+      "action": "replace",
+      "sha256": "e79274c7eaabcef6e2dbb80f0f1c989b6c47ee4710d5f9cf2370ef91d57a4391"
     },
     {
       "path": "frontend/src/components/auctions/AuctionStudio.jsx",
-      "action": "add",
-      "sha256": "8f08a8a90561691dccbc2e5967d51106633edf4d4abe0bf308323fa32aaa4d28"
+      "action": "replace",
+      "sha256": "88441c12a1db9468be85659c7a27442fbd6e99627a99e122b64f99dc096da4b9"
     },
     {
       "path": "frontend/src/components/auctions/AuctionUI.jsx",
-      "action": "add",
-      "sha256": "c0d56e69b2a802e7faa73c7a4c097ac5683c6513d8545fc18d4a9a71c01e8abd"
+      "action": "replace",
+      "sha256": "e7041f51da1eeb993f36e281dc56760c6a3f6e31844c0b9e710d33e4440fe85c"
     },
     {
       "path": "frontend/src/components/auctions/auction.css",
-      "action": "add",
-      "sha256": "4f071ad0cc510635a78dd02831b482758c9914779c11ab2ac0ae21654e44e350"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminSettingsPanels.jsx",
       "action": "replace",
-      "sha256": "51c43d03a391e808ccbc0989d12af9e2fba6c9186e717fbba442dadd2d7354a3"
-    },
-    {
-      "path": "frontend/src/components/hubs/DriverCentre.jsx",
-      "action": "replace",
-      "sha256": "e2f0b49cca95973a1286828dc9d72614fd6975bef96dde226aa20be2237d98b2"
-    },
-    {
-      "path": "frontend/src/components/hubs/HubNavigation.jsx",
-      "action": "replace",
-      "sha256": "b4660a8d512c70b7d4017153759b97350a6eabde38998f1ccea8290d47a367e4"
-    },
-    {
-      "path": "frontend/src/components/layout/AdminLayout.jsx",
-      "action": "replace",
-      "sha256": "a1e411168363567cccf4c18ec64a2dcea21cd1b29dcc96c1c69f310b21264b45"
-    },
-    {
-      "path": "frontend/src/components/layout/Header.jsx",
-      "action": "replace",
-      "sha256": "e6794dea301098293a2146172b0ef7499c0a750f9d76b0ae2a2b7129b7fd8d84"
-    },
-    {
-      "path": "frontend/src/components/layout/UserLayout.jsx",
-      "action": "replace",
-      "sha256": "2f2ecfaf753e8fa0e4713f85bed7a61976e814a133cc32b6fbd9c22da19deb11"
-    },
-    {
-      "path": "frontend/src/components/routes/adminRoutes.jsx",
-      "action": "replace",
-      "sha256": "ece2128c59559a4143189de182537aba9ba8c49860b8246e2da01e1d5a3476b2"
-    },
-    {
-      "path": "frontend/src/components/routes/userRoutes.jsx",
-      "action": "replace",
-      "sha256": "595397604768bd1dbb8eab67c560f80dfc919b44303f7355539469c02ed34ddf"
-    },
-    {
-      "path": "frontend/src/components/shared/HubIcon.jsx",
-      "action": "replace",
-      "sha256": "e1fda454f10981eff7ef189a84c1857590fb7f54a89d73ae333f741950b821e5"
-    },
-    {
-      "path": "frontend/src/components/shared/WelcomeCard.jsx",
-      "action": "replace",
-      "sha256": "5f4c1e1c5648385ef9d72ecfce1a070e3f5a9b96bb5e0099c270fe935a4c1602"
+      "sha256": "7b5d66ce612bfb384eade199535510be3317a582eb480ef8324ca9bf7878b95d"
     }
   ],
-  "excluded": [
-    "backend/app.js",
-    "environment/config secrets",
-    "PaymentMethod.jsx",
-    "frontend/build",
-    "node_modules",
-    "tests",
-    "package manifests"
+  "releaseDocuments": [
+    "README-FIRST.md",
+    "OPEN-AUCTION-TERMS-DRAFT.txt"
   ]
 }

@@ -19,6 +19,13 @@ export const AuctionSettings = model('AuctionSettings', {
     type: Boolean,
     default: false
   },
+  openEnabled: { type: Boolean, default: false },
+  practiceEnabled: { type: Boolean, default: false },
+  openTerms: { type: String, default: '' },
+  openTermsRevision: { type: Number, default: 0 },
+  openCapCents: { ...money, default: 50000 },
+  openMaxOutstanding: { type: Number, default: 3, min: 1, max: 20 },
+  openDefaultThreshold: { type: Number, default: 2, min: 1, max: 10 },
   bank: {
     name: String,
     holder: String,
@@ -59,6 +66,7 @@ export const AuctionWallet = model('AuctionWallet', {
   },
   handle: String,
   handleKey: String,
+  practiceAllowed: { type: Boolean, default: false },
   available: {
     ...money,
     default: 0
@@ -109,6 +117,9 @@ export const AuctionSeller = model('AuctionSeller', {
     default: 'Pending'
   },
   commissionBps: Number,
+  secureAllowed: { type: Boolean, default: true },
+  openAllowed: { type: Boolean, default: false },
+  practiceAllowed: { type: Boolean, default: false },
   settlementFrequency: {
     type: String,
     enum: ["immediate", "fortnightly", "monthly"],
@@ -158,6 +169,7 @@ export const AuctionRoom = model('AuctionRoom', {
     required: true
   },
   sellerName: String,
+  category: { type: String, enum: ['secure', 'open', 'practice'], default: 'secure', immutable: true },
   title: String,
   description: String,
   videoId: String,
@@ -209,6 +221,8 @@ export const AuctionBid = model('AuctionBid', {
   user: O,
   handle: String,
   amountCents: money,
+  category: { type: String, enum: ['secure', 'open', 'practice'], default: 'secure' },
+  termsAcceptedAt: Date,
   key: String
 });
 AuctionBid.schema.index({
@@ -255,6 +269,9 @@ export const AuctionPurchase = model('AuctionPurchase', {
   item: String,
   description: String,
   image: String,
+  category: { type: String, enum: ['secure', 'open', 'practice'], default: 'secure', immutable: true },
+  budgetState: { type: String, enum: ['Committed', 'Spent', 'Released'], default: undefined },
+  nonPayment: { type: Boolean, default: false },
   winningCents: money,
   depositCents: money,
   depositMode: String,
@@ -311,6 +328,7 @@ export const AuctionPurchase = model('AuctionPurchase', {
   settledBy: O,
   payoutRequestedAt: Date,
   emailQueuedAt: Date,
+  reminderQueuedAt: Date,
   notes: [{
     at: Date,
     by: O,
@@ -424,4 +442,31 @@ AuctionRefund.schema.index({
 }, {
   unique: true
 });
-export const models = [AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund];
+// Non-cash balances live in their own collection. Never use AuctionWallet or AuctionLedger for these.
+export const AuctionBudget = model('AuctionBudget', {
+  user: { type: O, required: true },
+  category: { type: String, enum: ['open', 'practice'], required: true },
+  available: { ...money, default: 0 },
+  reserved: { ...money, default: 0 },
+  committed: { ...money, default: 0 },
+  activeCount: { ...money, default: 0 },
+  spent: { ...money, default: 0 },
+  paidCount: { ...money, default: 0 },
+  defaults: { ...money, default: 0 },
+  suspended: { type: Boolean, default: false },
+  restrictionNote: String,
+  acceptedAt: Date,
+  termsRevision: Number,
+  revision: { type: Number, default: 0 }
+});
+AuctionBudget.schema.index({ user: 1, category: 1 }, { unique: true });
+export const AuctionBudgetLedger = model('AuctionBudgetLedger', {
+  user: { type: O, required: true, index: true },
+  category: { type: String, enum: ['open', 'practice'], required: true },
+  kind: String, reference: String, actor: O,
+  available: money, reserved: money, committed: money, spent: money,
+  termsRevision: Number, termsSnapshot: String, acceptedAt: Date
+});
+AuctionBudgetLedger.schema.index({ user: 1, category: 1, createdAt: -1 });
+AuctionPurchase.schema.index({ user: 1, category: 1, payment: 1, deadline: 1 });
+export const models = [AuctionBudget, AuctionBudgetLedger, AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund];
