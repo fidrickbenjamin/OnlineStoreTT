@@ -1,10 +1,12 @@
 import {requireScope} from '../hubs/permissions.js';
 import express from "express";
+import auctionRoutes from "../auctions/routes.js";
 import hubRoutes from "../hubs/routes.js";
 import { authorizeRoles, isAuthenticatedUser } from "../middlewares/auth.js";
 import { allOrders, deleteOrder, getOrderDetails, getSales, myOrders, newOrder, updateOrder, cancelOrder, uploadPaymentProof, getPaymentProof, reviewPaymentProof, deliverySettings, quoteOrder } from "../controllers/orderControllers.js";
 
 const router = express.Router();
+router.use("/auctions", auctionRoutes);
 router.use("/hubs", hubRoutes);
 
 router.get("/delivery/options", deliverySettings);

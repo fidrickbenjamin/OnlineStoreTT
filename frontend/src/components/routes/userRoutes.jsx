@@ -37,6 +37,11 @@ const RequestHub=React.lazy(()=>import("../hubs/RequestHub"));
 const Activity=React.lazy(()=>import("../hubs/Activity"));
 const BusinessCentre=React.lazy(()=>import("../hubs/BusinessCentre"));
 const DriverCentre=React.lazy(()=>import("../hubs/DriverCentre"));
+const AuctionHub=React.lazy(()=>import("../auctions/AuctionHub"));
+const AuctionRoom=React.lazy(()=>import("../auctions/AuctionRoom"));
+const AuctionAccount=React.lazy(()=>import("../auctions/AuctionAccount"));
+const AuctionStudio=React.lazy(()=>import("../auctions/AuctionStudio"));
+const AuctionDriver=React.lazy(()=>import("../auctions/AuctionDriver"));
 const userRoutes = () => {
 
     return (
@@ -44,6 +49,11 @@ const userRoutes = () => {
 
                     
       <Route path="/" element={<Home />} />
+      <Route path="/auction-hub" element={<HubGate kind="auction"><AuctionHub/></HubGate>}/>
+      <Route path="/auction-hub/live/:id" element={<HubGate kind="auction"><AuctionRoom/></HubGate>}/>
+      <Route path="/auction-hub/studio" element={<ProtectedRoute><AuctionStudio/></ProtectedRoute>}/>
+      <Route path="/me/auctions" element={<ProtectedRoute><AuctionAccount/></ProtectedRoute>}/>
+      <Route path="/auction-hub/driver" element={<ProtectedRoute><AuctionDriver/></ProtectedRoute>}/>
       <Route path="/deals" element={<Deals />} />
       <Route path="/property-hub" element={<HubGate kind="property"><PropertyHub /></HubGate>} />
       <Route path="/convenience-hub" element={<HubGate kind="convenience"><FoodHub key="convenience" kind="convenience"/></HubGate>}/>

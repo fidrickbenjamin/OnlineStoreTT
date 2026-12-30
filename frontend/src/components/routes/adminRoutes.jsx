@@ -16,11 +16,13 @@ const ProductReviews = React.lazy(() => import("../admin/ProductReviews"));
 const PropertyInquiries = React.lazy(() => import("../admin/PropertyInquiries"));
 
 const AdminHubs=React.lazy(()=>import("../hubs/AdminHubs"));
+const AdminAuctions=React.lazy(()=>import("../auctions/AdminAuctions"));
 const adminRoutes = () => {
 
     return (
         < > 
         
+        <Route path="/admin/auctions" element={<ProtectedRoute admin={true}><AdminAuctions/></ProtectedRoute>}/>
         <Route path="/admin/hubs" element={<ProtectedRoute admin={true}><AdminHubs/></ProtectedRoute>}/>
         <Route path="/admin/appearance" element={<ProtectedRoute admin={true}><SeasonalAppearance/></ProtectedRoute>} />
         <Route path="/admin/promotions" element={<ProtectedRoute admin={true}><Promotions/></ProtectedRoute>} />

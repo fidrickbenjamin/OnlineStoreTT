@@ -7,6 +7,7 @@ const AdminLayout = ({children}) => {
 
     const {user}=useSelector(s=>s.auth);
     const menuItems = [
+        {name:"Auction Operations",url:"/admin/auctions",icon:"bi bi-hammer"},
         {name:"Hub Operations",url:"/admin/hubs",icon:"bi bi-truck"},
         {name:"Appearance",url:"/admin/appearance",icon:"bi bi-palette"},
         {name:"Promotions",url:"/admin/promotions",icon:"bi bi-tags"},

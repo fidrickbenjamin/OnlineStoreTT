@@ -10,18 +10,20 @@ export const WELCOME_DESTINATIONS=[
  {key:'services',name:'Service Hub',detail:'Businesses & professionals',path:'/service-hub'},
  {key:'ride',name:'Ride Hub',detail:'Request a taxi ride',path:'/ride-hub'},
  {key:'delivery',name:'Delivery Hub',detail:'Pickup & delivery',path:'/delivery-hub'},
+ {key:'auction',name:'Auction Hub',detail:'Live bidding & exclusive finds',path:'/auction-hub'},
 ];
 export function defaultWelcomeCover(key){return {key,mode:'default',url:'',focusX:50,focusY:50};}
 export function welcomeImage(cover,key,width=960){
  if(cover?.mode==='icon')return '';
  if(cover?.mode==='custom')return /^https:\/\//i.test(cover.url||'')?hubImageUrl(cover.url,width):'';
+ if(key==='auction')return '/images/welcome/auction.svg';
  return `/images/welcome/${key}-${width}.webp`;
 }
 export default function WelcomeCard({destination,cover,featured=false,onChoose,preview=false}){
  const src=welcomeImage(cover,destination.key),[failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[src]);
  const photo=Boolean(src&&!failed),custom=cover?.mode==='custom';
- const responsive=photo&&(!custom||hubImageUrl(cover.url,640)!==cover.url);
+ const responsive=photo&&(custom||destination.key!=='auction')&&(!custom||hubImageUrl(cover.url,640)!==cover.url);
  const Tag=preview?'div':Link;
  const props=preview?{}:{to:destination.path,onClick:onChoose};
  const point=n=>Math.max(0,Math.min(100,Number.isFinite(Number(n))?Number(n):50));

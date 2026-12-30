@@ -56,6 +56,7 @@ const Header = () => {
             <Dropdown.Menu className="tt-header-account-menu" aria-label="Account navigation">
               <div className="tt-header-menu-greeting"><small>Welcome back</small><strong>{user.name}</strong></div>
               {user.role === "admin" && <Dropdown.Item as={Link} to="/admin/dashboard"><i className="bi bi-speedometer2" aria-hidden="true"/> Dashboard</Dropdown.Item>}
+              <Dropdown.Item as={Link} to="/me/auctions"><i className="bi bi-wallet2" aria-hidden="true"/> Auction wallet & inbox</Dropdown.Item>
               <Dropdown.Item as={Link} to="/me/activity"><i className="bi bi-activity" aria-hidden="true"/> Hub activity</Dropdown.Item>
               <Dropdown.Item as={Link} to="/me/orders"><i className="bi bi-bag-check" aria-hidden="true"/> Orders</Dropdown.Item>
               <Dropdown.Item as={Link} to="/me/profile"><i className="bi bi-person" aria-hidden="true"/> Profile</Dropdown.Item>

@@ -1,7 +1,7 @@
 import {fail,integer} from './rules.js';
-export const WELCOME_KEYS=['marketplace','food','convenience','hardware','services','ride','delivery'];
+export const WELCOME_KEYS=['marketplace','food','convenience','hardware','services','ride','delivery','auction'];
 export function normalizeWelcomeCovers(rows){
- if(!Array.isArray(rows)||rows.length!==WELCOME_KEYS.length||new Set(rows.map(r=>r?.key)).size!==WELCOME_KEYS.length)fail('Provide each of the seven welcome destinations once.');
+ if(!Array.isArray(rows)||rows.length!==WELCOME_KEYS.length||new Set(rows.map(r=>r?.key)).size!==WELCOME_KEYS.length)fail('Provide each welcome destination once.');
  return rows.map(r=>{
   if(!WELCOME_KEYS.includes(r?.key)||!['default','custom','icon'].includes(r.mode))fail('Choose a valid destination and cover style.');
   let url='';
