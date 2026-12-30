@@ -67,7 +67,7 @@ async function broadcast(ch) {
 }
 router.get('/rooms/:id/events', limit('auction-stream', 30, 60000), catchAsync(async (req, res) => {
   if (!(await AuctionRoom.exists({
-    _id: req.params.id, category:{$ne:'practice'}
+    _id: req.params.id, category:{$ne:'practice'}, awaitingActivation:{$ne:true}
   }))) return res.status(404).json({
     message: 'Auction not found.'
   });
@@ -110,6 +110,7 @@ router.get('/practice/rooms/:id', limit('auction-practice-room',100,60000),run('
 router.post('/budget', limit('auction-budget',20,60000),run('setBudget'));
 router.put('/seller/hosting', limit('auction-hosting-preference',20,60000),run('saveSellerHosting'));
 router.put('/seller/bank', limit('auction-seller-bank', 8, 3600000), run('saveSellerBank'));
+router.get('/rooms/:id/host-view',limit('auction-host-view',100,60000),run('hostView'));
 router.get('/rooms/:id/team',limit('auction-team',60,60000),run('roomTeam'));
 router.get('/rooms/:id/access', run('roomAccess'));
 router.post('/profile', limit('auction-handle', 12, 3600000), run('profile'));

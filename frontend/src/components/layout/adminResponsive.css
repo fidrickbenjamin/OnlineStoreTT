@@ -1079,3 +1079,118 @@
     font-size: 1.2rem;
   }
 }
+
+/* High-contrast admin navigation, independent of seasonal storefront colours. */
+.tt-admin-shell .tt-admin-header {
+  background: #143d30;
+  color: #ffffff;
+}
+.tt-admin-shell .tt-admin-brand strong {
+  color: #ffffff;
+}
+.tt-admin-shell .tt-admin-current {
+  color: #e3f0e8;
+}
+.tt-admin-shell .tt-admin-nav-toggle {
+  background: #f6ca73;
+  border: 1px solid #e7b650;
+  color: #243224;
+  font-weight: 750;
+}
+.tt-admin-shell .tt-admin-nav-toggle:hover,
+.tt-admin-shell .tt-admin-nav-toggle[aria-expanded=true] {
+  background: #ffdfa1;
+  color: #18372a;
+}
+.tt-admin-shell .tt-admin-sidebar {
+  background: #ffffff;
+  border-color: #bdcec2;
+  color-scheme: light;
+}
+.tt-admin-shell .tt-admin-sidebar nav {
+  background: transparent;
+  padding: 0;
+  color: #173c2e;
+}
+.tt-admin-shell .tt-admin-nav-group>span {
+  color: #365548;
+  font-size: .72rem;
+  letter-spacing: .055em;
+  font-weight: 800;
+}
+.tt-admin-shell .tt-admin-nav-group>a {
+  background: #fff;
+  color: #193d2e;
+  font-weight: 650;
+}
+.tt-admin-shell .tt-admin-nav-group>a>i {
+  color: #37674f;
+}
+.tt-admin-shell .tt-admin-nav-group>a:hover {
+  background: #eaf2eb;
+  color: #163d2d;
+}
+.tt-admin-shell .tt-admin-nav-group>a.is-active,
+.tt-admin-shell .tt-admin-nav-group>a[aria-current=page] {
+  background: #194b36;
+  color: #fff;
+  box-shadow: inset 4px 0 #f3c76c;
+}
+.tt-admin-shell .tt-admin-nav-group>a.is-active>i,
+.tt-admin-shell .tt-admin-nav-group>a[aria-current=page]>i {
+  color: #ffdb92;
+}
+/* Native dropdown menus need explicit option foreground and background colours. */
+.tt-admin-shell .tt-admin-content :is(.tt-admin-section-mobile,.tt-admin-sort) label {
+  color: #223e32;
+  font-size: .88rem;
+  font-weight: 750;
+}
+.tt-admin-shell .tt-admin-content :is(.tt-admin-section-mobile,.tt-admin-sort) select {
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light;
+  color: #17382a;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2317382a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding: 10px 42px 10px 12px;
+  border: 1px solid #6e9380;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.tt-admin-shell .tt-admin-content :is(.tt-admin-section-mobile,.tt-admin-sort) select option {
+  color: #17382a;
+  background: #fff;
+  font-weight: 600;
+}
+.tt-admin-shell .tt-admin-content :is(.tt-admin-section-mobile,.tt-admin-sort) select:focus {
+  border-color: #194b36;
+  outline: 2px solid #194b36;
+  outline-offset: 2px;
+}
+@media screen and (max-width:991px) {
+  .tt-admin-shell .tt-admin-sidebar {
+    padding: 14px;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px #1b3d2720;
+  }
+  .tt-admin-shell .tt-admin-nav-group {
+    padding: 6px 0;
+    border-top: 1px solid #d9e5dd;
+  }
+  .tt-admin-shell .tt-admin-nav-group>a {
+    min-height: 48px;
+    font-size: .95rem;
+    padding: 10px 12px;
+    gap: 12px;
+  }
+}
+@media screen and (max-width:767px) {
+  .tt-admin-shell .tt-admin-sidebar nav {
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+  }
+}

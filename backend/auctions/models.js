@@ -178,6 +178,7 @@ export const AuctionRoom = model('AuctionRoom', {
   videoId: String,
   scheduledAt: Date,
   plannedDurationMinutes: { type: Number, default: 60, min: 10, max: 480 },
+  awaitingActivation: { type: Boolean, default: false },
   status: {
     type: String,
     enum: ['Scheduled', 'Live', 'Ended', 'Cancelled'],

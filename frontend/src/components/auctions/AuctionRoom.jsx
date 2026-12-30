@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { ROOT, request, useData, useAction, Shell, Feedback, Photo, Button, Badge, money, coins, date } from './AuctionUI';
 import { categoryOf, CategoryBadge, categoryEnabled, BudgetModal } from './AuctionBudget';
 import { uploadKey } from '../payments/mobankingApi';
-export function useLiveRoom(id, practice=false) {
+export function useLiveRoom(id, practice=false, hostOnly=false) {
   const [data, setData] = useState(null),
     [error, setError] = useState(''),
     [connected, setConnected] = useState(false),
@@ -31,7 +31,7 @@ export function useLiveRoom(id, practice=false) {
       if (!active || fetching) return;
       fetching = true;
       try {
-        accept(await request(practice?`/practice/rooms/${id}`:`/rooms/${id}`));
+        accept(await request(hostOnly?`/rooms/${id}/host-view`:practice?`/practice/rooms/${id}`:`/rooms/${id}`));
       } catch (e) {
         if (active) setError(e.message);
       } finally {
@@ -39,7 +39,7 @@ export function useLiveRoom(id, practice=false) {
       }
     };
     poll();
-    if (!practice && typeof EventSource !== 'undefined') {
+    if (!practice && !hostOnly && typeof EventSource !== 'undefined') {
       source = new EventSource(`${ROOT}/rooms/${id}/events`);
       source.onmessage = e => {
         try {
@@ -71,7 +71,7 @@ export function useLiveRoom(id, practice=false) {
       clearInterval(fallback);
       clearInterval(clock);
     };
-  }, [id,practice]);
+  }, [id,practice,hostOnly]);
   return {
     data,
     error,

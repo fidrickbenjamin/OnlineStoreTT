@@ -70,10 +70,13 @@ export async function config(session) {
   });
 }
 // Never parallelize operations inside a MongoDB transaction.
+export async function auctionHubEnabled(session) {
+  const h=await Settings.findById('hubs').session(session || null);
+  return hubPresentation(h).find(x=>x.key==='auction')?.enabled!==false;
+}
 export async function requireOpen(session, category = 'secure') {
-  const c = await config(session),
-    h = await Settings.findById('hubs').session(session || null);
-  if (!categoryEnabled(c, category) || hubPresentation(h).find(x => x.key === 'auction')?.enabled === false) fail('Auction participation is currently paused.', 409);
+  const c=await config(session);
+  if (!categoryEnabled(c,category) || !(await auctionHubEnabled(session))) fail('This auction category or the Auction Hub is paused. Ask admin to enable it in Auction Operations settings before going live or bidding.',409);
   return c;
 }
 export async function audit(session, actor, action, target, detail = '') {
@@ -182,16 +185,27 @@ export function due(p) {
 }
 export async function hostRoom(r, user, s, permission = 'owner') {
   if (!r) fail('Auction not found.', 404);
-  if (categoryOf(r) === 'practice') await requirePractice(user,s);
   if (fullAdmin(user)) return 'owner';
   const seller = await AuctionSeller.findById(r.seller).session(s || null);
   if (!seller || seller.status !== 'Approved') fail('The auction seller is not approved.',403);
-  if (same(seller.user,user._id)) return 'owner';
+  if (same(seller.user,user._id)) {
+    if(categoryOf(r)==='practice'&&!sellerAllowed(seller,'practice')) fail('Admin has not approved practice hosting for this seller.',403);
+    return 'owner';
+  }
+  if(categoryOf(r)==='practice') await requirePractice(user,s);
   const operator = (r.operators || []).some(x => same(x,user._id));
   const moderator = (r.moderators || []).some(x => same(x,user._id));
   if (sellerAllowed(seller,categoryOf(r)) && ['Scheduled','Live'].includes(r.status) &&
     ((permission === 'operator' && operator) || ((permission===true || permission==='moderation') && (operator || moderator)))) return operator?'operator':'moderator';
   fail('You do not have permission to control this auction.',403);
+}
+// Practice seller approval grants access to the seller's own room only.
+// A separate practice wallet approval is still required for bidding or viewing other rooms.
+export async function requirePracticeRoomViewer(r,user,session,knownSeller) {
+  if(fullAdmin(user)) return;
+  const seller=knownSeller===undefined?await AuctionSeller.findById(r.seller).session(session||null):knownSeller;
+  if(seller?.status==='Approved'&&sellerAllowed(seller,'practice')&&same(seller.user,user?._id)) return;
+  await requirePractice(user,session);
 }
 export async function closeLot(s, r, l, now, actor) {
   if (!['Active', 'Paused'].includes(l.state)) return null;

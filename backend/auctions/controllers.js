@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund, AuctionBudget, AuctionBudgetLedger } from './models.js';
-import { tx, config, requireOpen, audit, adjust, same, id, key, amount, lotFields, videoId, hostRoom, settleExpired, nextBid, due, bid } from './engine.js';
+import { tx, config, requireOpen, auctionHubEnabled, requirePracticeRoomViewer, audit, adjust, same, id, key, amount, lotFields, videoId, hostRoom, settleExpired, nextBid, due, bid } from './engine.js';
 import { categoryOf, categoryFilter, categoryInput, categoryEnabled, sellerAllowed, practiceAllowed, requirePractice, PRACTICE_TERMS, budgetView, loadBudget, finishBudgetPurchase, releaseLeader } from './budgets.js';
 import { lockHosting, assertCanStart, assertVideoAvailable, effectiveSellerLimit, hostingInteger, hostingSummary, prioritizedRooms, scheduleWarning } from './hosting.js';
 import { fail, text, integer } from '../hubs/rules.js';
@@ -109,6 +109,7 @@ const publicRoom = r => ({
   videoId: r.videoId,
   scheduledAt: r.scheduledAt,
   plannedDurationMinutes: r.plannedDurationMinutes ?? 60,
+  awaitingActivation: !!r.awaitingActivation,
   status: r.status,
   activeLot: r.activeLot,
   revision: r.revision,
@@ -176,7 +177,7 @@ export async function publicConfig(req, res) {
   const c = await config();
   json(res, {
     enabled: c.enabled,
-    openEnabled: c.openEnabled, practiceEnabled: c.practiceEnabled,
+    openEnabled: c.openEnabled, practiceEnabled: c.practiceEnabled, hubEnabled:await auctionHubEnabled(),
     openTerms: c.openTerms, openCapCents: c.openCapCents,
     termsRevision: c.openTermsRevision||0, practiceTerms: PRACTICE_TERMS,
     depositCents: c.depositCents,
@@ -187,7 +188,7 @@ export async function publicConfig(req, res) {
   });
 }
 export async function list(req, res) {
-  const rooms = await prioritizedRooms({category:{$ne:'practice'}},50,['Scheduled','Ended']);
+  const rooms = await prioritizedRooms({category:{$ne:'practice'},awaitingActivation:{$ne:true}},50,['Scheduled','Ended']);
   json(res, {
     rooms: rooms.map(publicRoom)
   });
@@ -221,18 +222,24 @@ export async function snapshot(roomId) {
   };
 }
 export async function room(req, res) {
-  if (!(await AuctionRoom.exists({_id:id(req.params.id),category:{$ne:'practice'}}))) fail('Auction not found.',404);
+  if (!(await AuctionRoom.exists({_id:id(req.params.id),category:{$ne:'practice'},awaitingActivation:{$ne:true}}))) fail('Auction not found.',404);
   json(res, await snapshot(req.params.id));
 }
 export async function practiceRoom(req,res) {
-  await requirePractice(req.user);
-  if(!(await AuctionRoom.exists({_id:id(req.params.id),category:'practice'}))) fail('Practice auction not found.',404);
-  json(res,await snapshot(req.params.id));
+  const r=await AuctionRoom.findOne({_id:id(req.params.id),category:'practice',awaitingActivation:{$ne:true}});
+  if(!r) fail('Practice auction not found.',404);
+  await requirePracticeRoomViewer(r,req.user);
+  json(res,await snapshot(r._id));
 }
 export async function practiceRooms(req,res) {
   await requirePractice(req.user);
-  const rooms=await prioritizedRooms({category:'practice'},50,['Scheduled','Ended']);
+  const rooms=await prioritizedRooms({category:'practice',awaitingActivation:{$ne:true}},50,['Scheduled','Ended']);
   json(res,{rooms:rooms.map(publicRoom)});
+}
+export async function hostView(req,res) {
+  const r=await AuctionRoom.findById(id(req.params.id));
+  await hostRoom(r,req.user,null,'operator');
+  json(res,await snapshot(r._id));
 }
 async function budgetAccount(user) {
   const rows=await AuctionBudget.find({user:user._id}).lean();
@@ -452,10 +459,10 @@ export async function uploadLotPhoto(req, res) {
 export async function createRoom(req, res) {
   const v = req.body, category=categoryInput(v.category ?? 'secure');
   const result = await tx(async s => {
-    const seller = await sellerApproved(req.user, s),
-      c = await requireOpen(s,category);
+    const seller=await sellerApproved(req.user,s);
     if(!sellerAllowed(seller,category)) fail('Admin has not approved this auction category for your seller account.',403);
-    if(category==='practice') await requirePractice(req.user,s);
+    const c=await config(s);
+    const awaitingActivation=!categoryEnabled(c,category)||!(await auctionHubEnabled(s));
     const title = text(v.title, 100),
       description = text(v.description, 1000),
       scheduledAt = new Date(v.scheduledAt);
@@ -474,8 +481,9 @@ export async function createRoom(req, res) {
       videoId: videoId(v.videoId),
       scheduledAt,
       plannedDurationMinutes,
+      awaitingActivation,
       lots,
-      commissionBps: seller.commissionBps ?? c.commissionBps,
+      commissionBps: category==='practice'?0:(seller.commissionBps ?? c.commissionBps),
       depositMode: category==='secure'?c.depositMode:'none',
       deadlineHours: c.deadlineHours,
       methods: category==='practice'?['SIMULATED']:c.methods,
@@ -528,6 +536,18 @@ export async function control(req, res) {
       if (r.status !== 'Scheduled') fail('Auction has already started or ended.');
       if (!r.videoId && categoryOf(r)!=='practice') fail('Attach the YouTube Live video before starting.');
       await assertCanStart(s,r,seller,settings);
+      if(r.awaitingActivation){
+        // A room prepared while participation was paused has no approved launch snapshot yet.
+        const category=categoryOf(r), deposit=category==='secure'?settings.depositCents:0;
+        if(r.lots.some(l=>l.startCents<deposit)) fail('The approved deposit now exceeds an item starting price. Update the product queue before starting.',409);
+        for(const l of r.lots) l.depositCents=deposit;
+        r.commissionBps=category==='practice'?0:(seller.commissionBps??settings.commissionBps);
+        r.depositMode=category==='secure'?settings.depositMode:'none';
+        r.deadlineHours=settings.deadlineHours;
+        r.methods=category==='practice'?['SIMULATED']:settings.methods;
+        r.terms=category==='secure'?settings.terms:category==='open'?settings.openTerms:PRACTICE_TERMS;
+        r.awaitingActivation=false;
+      }
       r.status = 'Live';
     } else if (action === 'openLot') {
       await requireOpen(s,categoryOf(r));
@@ -586,7 +606,7 @@ export async function chat(req, res) {
   if (!message) fail('Enter a message.');
   await tx(async s => {
     const r = await AuctionRoom.findById(id(req.params.id)).session(s);
-    if (r) {await requireOpen(s,categoryOf(r));if(categoryOf(r)==='practice') await requirePractice(req.user,s);}
+    if (r) {await requireOpen(s,categoryOf(r));if(categoryOf(r)==='practice') await requirePracticeRoomViewer(r,req.user,s);}
     if (!r || r.status !== 'Live') fail('Chat is available during a live auction.');
     if (r.muted.some(x => same(x, req.user._id))) fail('You have been muted in this auction.', 403);
     const w = await AuctionWallet.findById(req.user._id).session(s);
@@ -1382,8 +1402,9 @@ export async function refundWallet(req, res) {
 export async function roomAccess(req,res) {
   const r=await AuctionRoom.findById(id(req.params.id));
   if(!r) fail('Auction not found.',404);
-  if(categoryOf(r)==='practice') await requirePractice(req.user);
   const seller=await AuctionSeller.findById(r.seller);
+  if(r.awaitingActivation) await hostRoom(r,req.user,null,'operator');
+  if(categoryOf(r)==='practice') await requirePracticeRoomViewer(r,req.user,null,seller);
   const owner=fullAdmin(req.user)||seller?.status==='Approved'&&same(seller.user,req.user._id);
   const active=seller?.status==='Approved'&&sellerAllowed(seller,categoryOf(r))&&['Scheduled','Live'].includes(r.status);
   const operate=owner||active&&(r.operators||[]).some(x=>same(x,req.user._id));

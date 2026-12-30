@@ -1,183 +1,59 @@
 {
-  "release": "Auction Hub V2.1 & Responsive Admin Workspace",
+  "release": "Auction Hub V2.2 \u2014 seller category access and admin navigation contrast",
   "date": "2026-12-30",
-  "requires": "Current Marketplace with Auction Hub V2 (Secure/Open/Practice)",
+  "requires": "Auction Hub V2.1 & Responsive Admin combined release",
   "sourceFiles": [
     {
       "path": "backend/auctions/controllers.js",
       "action": "replace",
-      "sha256": "76ac3e4e4c8c0eeb29bf333efee0c5cdfee92df69a3008e2c10de47685120334"
+      "sha256": "60abd002b674ff660f33e21694481fa506f82f83c251d711db4a0ed030823941"
     },
     {
       "path": "backend/auctions/engine.js",
       "action": "replace",
-      "sha256": "affae91202d4ac6a45ec7f4852640fce46e6c9541b77723e218a009fa1df772f"
-    },
-    {
-      "path": "backend/auctions/hosting.js",
-      "action": "add",
-      "sha256": "7c4e124d355680422c5d253ecd688269a26b569be2eae039d96617738f132053"
+      "sha256": "5543b15aeba27248dd924851d5f65f65d91b3676e0b367c5f4325a9fe830f7b0"
     },
     {
       "path": "backend/auctions/models.js",
       "action": "replace",
-      "sha256": "32ec0ad443b312de92e98cd64a6bcb2afddff71b87921ae0429ad7fb6022b241"
+      "sha256": "c6789adaa08347557c3e80d8042e45a99b64ba3041648b9fb81b468fbd8a512d"
     },
     {
       "path": "backend/auctions/routes.js",
       "action": "replace",
-      "sha256": "e22d1c02abb9e5dcce58f6033a13989e41e2bf363ae23cc1b142f4fa2e385e04"
-    },
-    {
-      "path": "frontend/src/components/admin/Dashboard.jsx",
-      "action": "replace",
-      "sha256": "5b8c80be41c84315df9757a52191546936b741f7013c35e6ad0d72be9e35ef16"
-    },
-    {
-      "path": "frontend/src/components/admin/ListOrders.jsx",
-      "action": "replace",
-      "sha256": "faa3db4fd67ab70aed01f9a3e43ae9af532b2d40e5e7f37363cc0424db751fd4"
-    },
-    {
-      "path": "frontend/src/components/admin/ListProducts.jsx",
-      "action": "replace",
-      "sha256": "b1a3cec1447a1c1399bb071721720354c3a62dab81f1c919e8ba66b88f29dcac"
-    },
-    {
-      "path": "frontend/src/components/admin/ListUsers.jsx",
-      "action": "replace",
-      "sha256": "3dde5f0342cc1c1aea5366c8c0567b13d6db0b276061e2cd0643f937bb5b6fd4"
-    },
-    {
-      "path": "frontend/src/components/admin/ProductReviews.jsx",
-      "action": "replace",
-      "sha256": "b6175196994a322ebcd71a9d59af05dba13ede9bbb0d40fe10019a252891b860"
-    },
-    {
-      "path": "frontend/src/components/admin/Promotions.jsx",
-      "action": "replace",
-      "sha256": "1423498ca5145ca3e9087331b3b5b619d5a6e2884066e396dabbec0bac450181"
-    },
-    {
-      "path": "frontend/src/components/admin/PropertyInquiries.jsx",
-      "action": "replace",
-      "sha256": "a2454c49782ca33035989bcadb0ae9d5a24ca624d65b3bc2dd0f537bc9ecdc4a"
+      "sha256": "39fe2ffdc85c4506bce7946fa5cacd9c7e9a5f9618bc700ad466c0aee39637a5"
     },
     {
       "path": "frontend/src/components/auctions/AdminAuctions.jsx",
       "action": "replace",
-      "sha256": "c2c91aebb9830075b037810b6dfe916c662b11809549e3a4b9f3c37f8f313fd0"
+      "sha256": "943346af0ba7a3fe9ec097165dbb4ffc247885d4b0fdab5d1b53cbf1c53cfca8"
     },
     {
       "path": "frontend/src/components/auctions/AuctionHosting.jsx",
-      "action": "add",
-      "sha256": "261d47d9b1b9dde88587628782a9e16227d47fc5f84bb9d4c9bb788a1c565186"
+      "action": "replace",
+      "sha256": "ee7da5ae2bab562cd33df70eac008ef168c5a3f7dc705d96949cfadcbd7e9c45"
     },
     {
       "path": "frontend/src/components/auctions/AuctionRoom.jsx",
       "action": "replace",
-      "sha256": "beee825a05f6d5696dbce0a1e675a9a8193f53b9774bd4c7eb7a14877207441f"
+      "sha256": "ab049ea090c20c4917d7f8ac416984e32373d04f60dfbfa8519f3e33d30752f7"
     },
     {
       "path": "frontend/src/components/auctions/AuctionStudio.jsx",
       "action": "replace",
-      "sha256": "1e2ea9ae6ae351855f9ad248fa74ed87ac92e0f2c2869cad7c40f9a2e3940933"
-    },
-    {
-      "path": "frontend/src/components/auctions/auction.css",
-      "action": "replace",
-      "sha256": "afd3db336fcb407e8282ba7952cffdd9410fc6c5524d5efb415868928e6e6e05"
-    },
-    {
-      "path": "frontend/src/components/charts/SalesChart.jsx",
-      "action": "replace",
-      "sha256": "028a350249eb7389252cf9a9898eb89cb69f4e97dc8f460c7eb6df4770f3d31b"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminHubs.jsx",
-      "action": "replace",
-      "sha256": "6afbdc410312b7ac0c7f6ca848f53f137b893554cc1948119e3e3b8aef6aaac2"
-    },
-    {
-      "path": "frontend/src/components/hubs/AdminSettingsPanels.jsx",
-      "action": "replace",
-      "sha256": "5793d18a4a07f3327d1cd21ba4676b123b0413de3da0e9820a62882b7494380a"
-    },
-    {
-      "path": "frontend/src/components/hubs/BulkPricingReview.jsx",
-      "action": "replace",
-      "sha256": "942e8763cfac2130ea112be3a8e0d729e86ade1e83aaff7e58526a3dddd13a53"
-    },
-    {
-      "path": "frontend/src/components/hubs/CatalogueTools.jsx",
-      "action": "replace",
-      "sha256": "9d4c2c797ed38e841e43b39bbb6ca863cd20c7519468e99c531afafe91292fd0"
-    },
-    {
-      "path": "frontend/src/components/hubs/CommercialCentre.jsx",
-      "action": "replace",
-      "sha256": "51e84fa5d38f2b86fa875aa045a08b3453688f6a2a1d954bc55d227faf01ed9a"
-    },
-    {
-      "path": "frontend/src/components/hubs/DailyReconciliation.jsx",
-      "action": "replace",
-      "sha256": "88767d111a5dc3b654f2dd5885a24161952762448fc45498e7991a5f24e5cbed"
-    },
-    {
-      "path": "frontend/src/components/hubs/NegotiatedPricing.jsx",
-      "action": "replace",
-      "sha256": "87090051987a3ea44b660819e5eb87748d5e8c5391d07add71fe557b37a44278"
-    },
-    {
-      "path": "frontend/src/components/hubs/PricingFinancePanels.jsx",
-      "action": "replace",
-      "sha256": "accb95aac747fc040f29bb9f76737f364244c20e6ac461d4e375265d94d3321b"
-    },
-    {
-      "path": "frontend/src/components/hubs/RestaurantAccounts.jsx",
-      "action": "replace",
-      "sha256": "e5e863627939e2a3c762eedcf5171e56c777d5e3c39362054fb345e6422231fc"
-    },
-    {
-      "path": "frontend/src/components/layout/AdminLayout.jsx",
-      "action": "replace",
-      "sha256": "880d86abcf34dc6473ff8633f139f4faf021ac583e4fb5fbcb18f668b13e358b"
-    },
-    {
-      "path": "frontend/src/components/layout/AdminSectionNav.jsx",
-      "action": "add",
-      "sha256": "3419904f0be21d67b2b5c12332e72707c60e0e8d1e2de90ca899f16ce9ea7ae2"
-    },
-    {
-      "path": "frontend/src/components/layout/AdminTable.jsx",
-      "action": "add",
-      "sha256": "04eb59563c90e66c452481246434f3ce5dfe4f7f26c50f1622cf419a1b6efd37"
+      "sha256": "f1b70e22349ea641b00f330c6c66b77738179ffc0e8a1a7a3dd4c3ce72283625"
     },
     {
       "path": "frontend/src/components/layout/adminResponsive.css",
-      "action": "add",
-      "sha256": "f07fe4abd0b13bb24684c9ef256987f9ef4f45d455d35956c05108dd2650f03c"
-    },
-    {
-      "path": "frontend/src/components/payments/PayPalChecks.jsx",
       "action": "replace",
-      "sha256": "ee482363a7739ca06bd95defd37bd80668388a5d9aebab99a56c18be4daf01dc"
-    },
-    {
-      "path": "frontend/src/components/services/CommunityDeliveryAdmin.jsx",
-      "action": "replace",
-      "sha256": "54435b112f59880c5c746c53e514077e4fc021ddac33a42ed13594e5f5bf6071"
-    },
-    {
-      "path": "frontend/src/components/shared/DataTable.jsx",
-      "action": "replace",
-      "sha256": "3b72624caa7a43b34174a966ce8bd78c8fc2e0c939672fd852126f75647cbc59"
+      "sha256": "27f7cc3a58901cba17dd67f846168af7e4992f4d8c4a29410edf91e31de965e9"
     }
   ],
   "verification": {
-    "backend": "15 passed; persistence doubles, no live Atlas test",
-    "frontend": "90 passed across 13 included suites; unrelated legacy ProductItem test failed in all-suite run and was excluded from focused regression",
-    "build": "Production build successful with existing lint warnings",
-    "deviceValidation": "Physical device and deployed Render validation pending"
+    "backend": "16 passed; isolated persistence doubles",
+    "frontend": "32 passed in 5 targeted suites",
+    "build": "Production frontend build successful with existing lint warnings",
+    "contrast": "All selected navigation text/background pairs at least 8.24:1",
+    "deviceValidation": "Physical device and production validation pending"
   }
 }
