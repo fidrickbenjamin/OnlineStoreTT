@@ -39,11 +39,6 @@ const ListUsers = () => {
           const users = {
             columns:[
                 {
-                    label:"ID",
-                    field:"id",
-                    sort:"asc",
-                },
-                {
                     label:"Name",
                     field:"name",
                     sort:"asc",
@@ -56,6 +51,11 @@ const ListUsers = () => {
                 {
                     label:"Role",
                     field:"role",
+                    sort:"asc",
+                },
+                {
+                    label:"ID",
+                    field:"id",
                     sort:"asc",
                 },
                 {
@@ -74,8 +74,8 @@ const ListUsers = () => {
                 email: user?.email,
                 role: user?.role,
                 actions: ( <> 
-                <Link to={ `/admin/users/${user?._id}`} className="btn btn-outline-primary">  <i className="bi bi-pencil-square"></i>  </Link>
-                <button  className="btn btn-outline-danger ms-2" 
+                <Link to={ `/admin/users/${user?._id}`} className="btn btn-outline-primary" aria-label="Edit user">  <i className="bi bi-pencil-square"></i>  </Link>
+                <button  className="btn btn-outline-danger ms-2" aria-label="Delete user" 
                  onClick={() => deleteUserHandler(user?._id)} 
                  disabled={isDeleteLoading}
                 >  
@@ -102,7 +102,7 @@ const ListUsers = () => {
             <MDBDataTable 
             
             data={setUsers()}
-            className="px-3"
+            className=""
             bordered
             striped
             hover

@@ -85,12 +85,12 @@ const setReviews = () => {
           comment: review?.comment,
           user: review?.user?.name,
           actions: ( <> 
-          <button  className="btn btn-outline-danger ms-2" 
+          <button  className="btn btn-outline-danger ms-2" aria-label="Delete review" 
            onClick={() => deleteReviewHandler(review?._id)} 
            disabled={isDeleteLoading}
           >  
           
-          <i class="bi bi-trash"></i>  </button>
+          <i className="bi bi-trash"></i>  </button>
           </> ),
       });
     });
@@ -108,7 +108,7 @@ if(isLoading) return <Loader />
         <AdminLayout>
 
 <div className="row justify-content-center my-5">
-      <div className="col-6">
+      <div className="col-12 col-md-8">
         <form onSubmit={submitHandler}>
           <div className="mb-3">
             <label htmlFor="productId_field" className="form-label">
@@ -140,7 +140,7 @@ if(isLoading) return <Loader />
     <MDBDataTable 
             
             data={setReviews()}
-            className="px-3"
+            className=""
             bordered
             striped
             hover

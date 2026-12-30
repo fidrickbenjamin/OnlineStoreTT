@@ -32,3 +32,39 @@
 .auc-budget-amount strong{color:#f2d291;font-size:1.4rem}.auc-budget-form .auc-note{font-size:.87rem}
 .auc-budget-form .auc-button{width:100%}
 @media(max-width:600px){.auc-category-grid{gap:9px}.auc-category-card{padding:12px}.auc-category-card h3{font-size:1rem}.auc-category-card p{font-size:.79rem}.auc-wallet-grid{grid-template-columns:1fr}.auc-budget-overlay{padding:9px;align-items:center}.auc-budget-modal{padding:18px;max-height:calc(100dvh - 18px);border-radius:18px}.auc-budget-form{gap:10px}.auc-budget-options button{padding:10px 3px}.auc-room-category .auc-button{margin-left:0}.auc-room-category small{flex-basis:100%}}
+
+/* Multi-room hosting: scoped to Auction Hub and the admin workspace. */
+.auc-host-capacity,.auc-room-cards,.auc-room-stats,.auc-room-filter{display:grid;gap:.75rem;min-width:0;margin:.8rem 0}
+.auc-host-capacity{grid-template-columns:repeat(2,minmax(0,1fr))}
+.auc-capacity-block{display:grid;gap:.35rem;padding:1rem;border:1px solid var(--auc-border,#dce4dc);background:var(--auc-soft,#f4f7f2);border-radius:14px;min-width:0}
+.auc-capacity-block>span{font-weight:650;font-size:.86rem;color:var(--auc-muted,#617269)}
+.auc-capacity-block>strong{font-size:1.65rem;font-variant-numeric:tabular-nums;line-height:1.2;color:#214c37;white-space:nowrap}
+.auc-capacity-block progress{width:100%;height:.65rem;accent-color:#28774e}
+.auc-capacity-block small{font-size:.78rem}
+.auc-room-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.auc-room-filter{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:end}
+.auc-room-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.auc-room-card{display:flex;flex-direction:column;gap:.45rem;padding:1rem;border:1px solid var(--auc-border,#dce4dc);border-radius:15px;background:#fff;min-width:0}
+.auc-room-card.is-selected{border-color:#b47713;box-shadow:0 0 0 1px #b47713;background:#fffbf1}
+.auc-room-card h4{font-size:1.02rem;margin:.15rem 0;color:var(--auc-ink,#172d25);overflow-wrap:anywhere}
+.auc-room-card p{margin:0 0 .3rem;flex:1;overflow-wrap:anywhere}
+.auc-room-card>.auc-line{flex-wrap:wrap;justify-content:space-between;gap:.3rem;margin:0}
+.auc-room-card .auc-button{width:100%;margin-top:auto}
+.auc-room-team h5{margin:.75rem 0 .25rem;font-size:.9rem}
+.auc-room-team .auc-line{flex-wrap:wrap}
+.auc-room-team .auc-form-grid .auc-button{align-self:end}
+.auc-host .auc-inline>*{min-width:0;max-width:100%}
+@media(max-width:700px){
+ .auc-host-capacity{grid-template-columns:1fr}
+ .auc-room-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .auc-room-filter,.auc-room-cards{grid-template-columns:minmax(0,1fr)}
+ .auc-room-card{padding:.85rem}
+ .auc-room-team .auc-form-grid{grid-template-columns:minmax(0,1fr)}
+ .auc-host .auc-inline{align-items:stretch}
+ .auc-host .auc-inline>.auc-button,.auc-host .auc-inline>label{width:100%}
+ .auc-host .auc-queue{grid-template-columns:52px minmax(0,1fr);gap:.5rem}
+ .auc-host .auc-queue>.auc-button{grid-column:1/-1;width:100%}
+}
+
+.auc-room-tab-link{display:block;text-align:center;padding:.5rem .2rem;font-size:.85rem;font-weight:650;color:#245d3c}
+.auc-host{scroll-margin-top:1rem}

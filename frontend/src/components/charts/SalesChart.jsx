@@ -30,6 +30,7 @@ ChartJS.register(
 export default function SalesChart({ salesData }) {
       const options = {
         responsive: true,
+        maintainAspectRatio: false,
         interaction: {
             mode: "index",
             intersect: false,
@@ -78,5 +79,5 @@ export default function SalesChart({ salesData }) {
         },
     ],
     };
-    return <Line options={options} data={data} />;
+    return <div className="tt-admin-chart"><Line options={options} data={data} /></div>;
 }

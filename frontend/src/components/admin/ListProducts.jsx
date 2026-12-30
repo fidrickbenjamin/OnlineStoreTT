@@ -39,11 +39,6 @@ const ListProducts = () => {
           const products = {
             columns:[
                 {
-                    label:"ID",
-                    field:"id",
-                    sort:"asc",
-                },
-                {
                     label:"Name",
                     field:"name",
                     sort:"asc",
@@ -51,6 +46,11 @@ const ListProducts = () => {
                 {
                     label:"Stock",
                     field:"stock",
+                    sort:"asc",
+                },
+                {
+                    label:"ID",
+                    field:"id",
                     sort:"asc",
                 },
                 {
@@ -65,12 +65,12 @@ const ListProducts = () => {
           data?.products?.forEach((product) => {
             products.rows.push({
                 id: product?._id,
-                name: `${product?.name?.substring(0,20)}...`,
+                name: product?.name,
                 stock: product?.stock,
                 actions: <> 
-                <Link to={ `/admin/products/${product?._id}`} className="btn btn-outline-primary">  <i class="bi bi-pencil-square"></i>  </Link>
-                <Link to={ `/admin/products/${product?._id}/upload_images`} className="btn btn-outline-success ms-2">  <i class="bi bi-card-image"></i>  </Link>
-                <button  className="btn btn-outline-danger ms-2" onClick={() => deleteProductHandler(product?._id)} disabled={isDeleteLoading}> <i class="bi bi-trash"></i>  </button>
+                <Link to={ `/admin/products/${product?._id}`} className="btn btn-outline-primary" aria-label="Edit product">  <i className="bi bi-pencil-square"></i>  </Link>
+                <Link to={ `/admin/products/${product?._id}/upload_images`} className="btn btn-outline-success ms-2" aria-label="Manage product images">  <i className="bi bi-card-image"></i>  </Link>
+                <button  className="btn btn-outline-danger ms-2" aria-label="Delete product" onClick={() => deleteProductHandler(product?._id)} disabled={isDeleteLoading}> <i className="bi bi-trash"></i>  </button>
                 </>
             })
           })
@@ -92,7 +92,7 @@ const ListProducts = () => {
             <MDBDataTable 
             
             data={setProducts()}
-            className="px-3"
+            className=""
             bordered
             striped
             hover

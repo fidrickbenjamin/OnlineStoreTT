@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund, AuctionBudget, AuctionBudgetLedger } from './models.js';
 import { tx, config, requireOpen, audit, adjust, same, id, key, amount, lotFields, videoId, hostRoom, settleExpired, nextBid, due, bid } from './engine.js';
 import { categoryOf, categoryFilter, categoryInput, categoryEnabled, sellerAllowed, practiceAllowed, requirePractice, PRACTICE_TERMS, budgetView, loadBudget, finishBudgetPurchase, releaseLeader } from './budgets.js';
+import { lockHosting, assertCanStart, assertVideoAvailable, effectiveSellerLimit, hostingInteger, hostingSummary, prioritizedRooms, scheduleWarning } from './hosting.js';
 import { fail, text, integer } from '../hubs/rules.js';
 import { fullAdmin } from '../hubs/permissions.js';
 import { Driver, Settings } from '../hubs/models.js';
@@ -107,6 +108,7 @@ const publicRoom = r => ({
   sellerName: r.sellerName,
   videoId: r.videoId,
   scheduledAt: r.scheduledAt,
+  plannedDurationMinutes: r.plannedDurationMinutes ?? 60,
   status: r.status,
   activeLot: r.activeLot,
   revision: r.revision,
@@ -142,6 +144,7 @@ const purchaseView = (p, staff = false) => {
 };
 const sellerPurchase = p => ({
   _id: p._id,
+  room: p.room,
   item: p.item,
   category: categoryOf(p),
   handle: p.handle,
@@ -184,14 +187,7 @@ export async function publicConfig(req, res) {
   });
 }
 export async function list(req, res) {
-  const rooms = await AuctionRoom.find({
-    category: { $ne: 'practice' },
-    status: {
-      $in: ['Scheduled', 'Live', 'Ended']
-    }
-  }).sort({
-    scheduledAt: -1
-  }).limit(50);
+  const rooms = await prioritizedRooms({category:{$ne:'practice'}},50,['Scheduled','Ended']);
   json(res, {
     rooms: rooms.map(publicRoom)
   });
@@ -235,7 +231,7 @@ export async function practiceRoom(req,res) {
 }
 export async function practiceRooms(req,res) {
   await requirePractice(req.user);
-  const rooms=await AuctionRoom.find({category:'practice',status:{$in:['Scheduled','Live','Ended']}}).sort({scheduledAt:-1}).limit(50);
+  const rooms=await prioritizedRooms({category:'practice'},50,['Scheduled','Ended']);
   json(res,{rooms:rooms.map(publicRoom)});
 }
 async function budgetAccount(user) {
@@ -367,31 +363,37 @@ export async function applySeller(req, res) {
     seller
   });
 }
-export async function studio(req, res) {
-  const seller = await AuctionSeller.findOne({
-    user: req.user._id
-  }).select('+bank');
-  if (!seller) return json(res, {
-    practiceAllowed: await practiceAllowed(req.user),
-    seller: null,
-    rooms: [],
-    purchases: []
+export async function studio(req,res) {
+  const user=req.user;
+  const [seller,practice,settings,assignments]=await Promise.all([
+    AuctionSeller.findOne({user:user._id}).select('+bank'),
+    practiceAllowed(user),config(),prioritizedRooms({operators:user._id},60,['Scheduled'])
+  ]);
+  const delegated=assignments.filter(r=>!same(r.seller,seller?._id)&&(categoryOf(r)!=='practice'||practice));
+  const owners=await AuctionSeller.find({_id:{$in:delegated.map(r=>r.seller)},status:'Approved'});
+  const assignedRooms=delegated.filter(r=>{const owner=owners.find(o=>same(o._id,r.seller));return owner&&sellerAllowed(owner,categoryOf(r));}).map(publicRoom);
+  const hosting=await hostingSummary(settings,seller);
+  if(!seller) return json(res,{practiceAllowed:practice,seller:null,rooms:[],assignedRooms,purchases:[],hosting:{platformLive:hosting.platformLive,platformLimit:hosting.platformLimit}});
+  const [rooms,sales,counts]=await Promise.all([
+    prioritizedRooms({seller:seller._id},60),
+    AuctionPurchase.find({seller:seller._id}).sort({createdAt:-1}).limit(150),
+    AuctionRoom.aggregate([{$match:{seller:seller._id}},{$group:{_id:'$status',count:{$sum:1}}}])
+  ]);
+  json(res,{seller:sellerView(seller),practiceAllowed:practice,rooms,assignedRooms,hosting:{...hosting,statusCounts:Object.fromEntries(counts.map(r=>[r._id,r.count]))},purchases:sales.map(sellerPurchase)});
+}
+export async function saveSellerHosting(req,res) {
+  const preference=req.body.preference;
+  if(!['single','approved'].includes(preference)) fail('Choose a hosting preference.');
+  const seller=await tx(async s=>{
+    await lockHosting(s);
+    const seller=await sellerApproved(req.user,s);
+    seller.hostingPreference=preference;
+    if(await AuctionRoom.countDocuments({seller:seller._id,status:'Live'}).session(s)>effectiveSellerLimit(seller)) fail('End additional live rooms before switching to single hosting.',409);
+    await seller.save({session:s});
+    await audit(s,req.user._id,'seller-hosting-preference',seller._id,preference);
+    return seller;
   });
-  const [rooms, sales] = await Promise.all([AuctionRoom.find({
-    seller: seller._id
-  }).sort({
-    createdAt: -1
-  }).limit(60), AuctionPurchase.find({
-    seller: seller._id
-  }).sort({
-    createdAt: -1
-  }).limit(150)]);
-  json(res, {
-    seller: sellerView(seller),
-    practiceAllowed: await practiceAllowed(req.user),
-    rooms,
-    purchases: sales.map(sellerPurchase)
-  });
+  json(res,{seller:sellerView(seller)});
 }
 export async function saveSellerBank(req, res) {
   const fields = bankFields(req.body);
@@ -449,7 +451,7 @@ export async function uploadLotPhoto(req, res) {
 }
 export async function createRoom(req, res) {
   const v = req.body, category=categoryInput(v.category ?? 'secure');
-  const r = await tx(async s => {
+  const result = await tx(async s => {
     const seller = await sellerApproved(req.user, s),
       c = await requireOpen(s,category);
     if(!sellerAllowed(seller,category)) fail('Admin has not approved this auction category for your seller account.',403);
@@ -461,6 +463,8 @@ export async function createRoom(req, res) {
     if (!Array.isArray(v.lots) || !v.lots.length || v.lots.length > 40) fail('Add 1–40 products to the auction.');
     const lots = v.lots.map(l => lotFields(l, {depositCents:category==='secure'?c.depositCents:0}));
     if (lots.some(l => l.startCents < l.depositCents)) fail('The starting price must be at least the refundable bidding deposit.');
+    const plannedDurationMinutes=hostingInteger(v.plannedDurationMinutes??60,10,480);
+    const warning=await scheduleWarning(s,seller,scheduledAt,plannedDurationMinutes);
     const [r] = await AuctionRoom.create([{
       seller: seller._id,
       sellerName: seller.name,
@@ -469,6 +473,7 @@ export async function createRoom(req, res) {
       description,
       videoId: videoId(v.videoId),
       scheduledAt,
+      plannedDurationMinutes,
       lots,
       commissionBps: seller.commissionBps ?? c.commissionBps,
       depositMode: category==='secure'?c.depositMode:'none',
@@ -481,24 +486,27 @@ export async function createRoom(req, res) {
       session: s
     });
     await audit(s, req.user._id, 'room-created', r._id);
-    return r;
+    return {room:r,scheduleWarning:warning};
   });
-  json(res, {
-    room: r
-  });
+  json(res,result);
 }
 export async function control(req, res) {
   const v = req.body,
     roomId = id(req.params.id);
   const r = await tx(async s => {
-    const r = await AuctionRoom.findById(roomId).session(s);
-    await hostRoom(r, req.user, s);
-    const l = r.lots.id(r.activeLot),
-      now = Date.now(),
-      action = v.action;
+    const action=v.action;
+    if(['start','end','cancel','video'].includes(action)) await lockHosting(s);
+    const r=await AuctionRoom.findById(roomId).session(s);
+    const role=await hostRoom(r,req.user,s,['video','start','openLot','pause','resume','extend','end'].includes(action)?'operator':'owner');
+    const l=r.lots.id(r.activeLot),now=Date.now();
     if (action === 'video') {
       if (!['Scheduled', 'Live'].includes(r.status)) fail('Auction already ended.');
-      r.videoId = videoId(v.videoId);
+      const video=videoId(v.videoId);
+      if(r.status==='Live'){
+        if(!video&&categoryOf(r)!=='practice') fail('Live auctions require a video.');
+        await assertVideoAvailable(s,r,video);
+      }
+      r.videoId=video;
     } else if (action === 'addLot') {
       if (r.status !== 'Scheduled' || r.lots.length >= 40) fail('Only scheduled auctions can add up to 40 products.');
       const c = await config(s),
@@ -514,18 +522,12 @@ export async function control(req, res) {
       if (!target) fail('Product not found.', 404);
       r.lots.pull(target._id);
     } else if (action === 'start') {
-      await requireOpen(s,categoryOf(r));
+      const settings=await requireOpen(s,categoryOf(r));
       const seller=await AuctionSeller.findById(r.seller).session(s);
       if(!seller||seller.status!=='Approved'||!sellerAllowed(seller,categoryOf(r))) fail('Seller is not approved for this category.',403);
       if (r.status !== 'Scheduled') fail('Auction has already started or ended.');
       if (!r.videoId && categoryOf(r)!=='practice') fail('Attach the YouTube Live video before starting.');
-      if (await AuctionRoom.exists({
-        seller: r.seller,
-        status: 'Live',
-        _id: {
-          $ne: r._id
-        }
-      }).session(s)) fail('This seller already has a live auction.', 409);
+      await assertCanStart(s,r,seller,settings);
       r.status = 'Live';
     } else if (action === 'openLot') {
       await requireOpen(s,categoryOf(r));
@@ -573,7 +575,7 @@ export async function control(req, res) {
       session: s
     });
     await audit(s, req.user._id, `room-${action}`, r._id);
-    return r;
+    return role==='owner'?r:publicRoom(r);
   });
   json(res, {
     room: r
@@ -607,6 +609,7 @@ export async function moderate(req, res) {
     const r = await AuctionRoom.findById(id(req.params.id)).session(s);
     await hostRoom(r, req.user, s, true);
     const v = req.body;
+    if(!['Scheduled','Live'].includes(r.status)) fail('This auction has ended.',409);
     if (v.action === 'hide') {
       const x = await AuctionChat.findOneAndUpdate({
         _id: id(v.message),
@@ -619,7 +622,7 @@ export async function moderate(req, res) {
         session: s
       });
       if (!x) fail('Message not found.', 404);
-    } else if (['mute', 'unmute', 'moderator', 'removeModerator'].includes(v.action)) {
+    } else if (['mute', 'unmute', 'moderator', 'removeModerator','operator','removeOperator'].includes(v.action)) {
       const w = await AuctionWallet.findOne({
         handleKey: text(v.handle, 24).toLowerCase()
       }).session(s);
@@ -629,12 +632,20 @@ export async function moderate(req, res) {
         r.muted.addToSet(w._id);
       }
       if (v.action === 'unmute') r.muted.pull(w._id);
-      if (['moderator', 'removeModerator'].includes(v.action)) {
-        await hostRoom(r, req.user, s);
-        if (v.action === 'moderator') {
-          if (same(r.lots.id(r.activeLot)?.leader, w._id)) fail('Current bidder cannot become moderator.');
-          r.moderators.addToSet(w._id);
-        } else r.moderators.pull(w._id);
+      if (['moderator','removeModerator','operator','removeOperator'].includes(v.action)) {
+        await hostRoom(r,req.user,s);
+        const operator=['operator','removeOperator'].includes(v.action);
+        const roster=operator?r.operators:r.moderators;
+        if(['operator','moderator'].includes(v.action)){
+          if(same(r.lots.id(r.activeLot)?.leader,w._id) || await AuctionBid.exists({room:r._id,user:w._id}).session(s)) fail('Someone who has already bid in this room cannot join its staff.');
+          if(categoryOf(r)==='practice') await requirePractice({_id:w._id},s);
+          if(roster.length>=(operator?5:10)&&!roster.some(x=>same(x,w._id))) fail('Room staff limit reached.');
+          roster.addToSet(w._id);
+          r.staffHistory.addToSet(w._id);
+        } else {
+          if(roster.some(x=>same(x,w._id))) r.staffHistory.addToSet(w._id);
+          roster.pull(w._id);
+        }
       }
       await r.save({
         session: s
@@ -645,6 +656,13 @@ export async function moderate(req, res) {
   json(res, {
     ok: true
   });
+}
+export async function roomTeam(req,res) {
+  const r=await AuctionRoom.findById(id(req.params.id));
+  await hostRoom(r,req.user,null);
+  const roster=await AuctionWallet.find({_id:{$in:[...(r.operators||[]),...(r.moderators||[])]}}).select('handle').lean();
+  const entries=ids=>ids.map(uid=>({_id:uid,handle:roster.find(w=>same(w._id,uid))?.handle||'Unknown user'}));
+  json(res,{operators:entries(r.operators||[]),moderators:entries(r.moderators||[])});
 }
 export async function topup(req, res) {
   const v = req.body;
@@ -935,9 +953,7 @@ export async function emailWinner(p) {
 export async function adminData(req, res) {
   const [settings, sellers, rooms, purchases, proofs, auditRows, drivers, wallets, refunds] = await Promise.all([config(), AuctionSeller.find().select('+bank').sort({
     createdAt: -1
-  }).limit(200).populate('user', 'name email'), AuctionRoom.find().sort({
-    createdAt: -1
-  }).limit(100), AuctionPurchase.find().sort({
+  }).limit(200).populate('user', 'name email'), prioritizedRooms({},100), AuctionPurchase.find().sort({
     createdAt: -1
   }).limit(200).populate('user', 'name email'), AuctionProof.find().sort({
     createdAt: -1
@@ -1029,6 +1045,7 @@ export async function adminData(req, res) {
   const practiceAccounts=await AuctionWallet.find({practiceAllowed:true}).select('handle').sort({updatedAt:-1}).limit(200).lean();
   json(res, {
     budgetAccounts,practiceAccounts,
+    hosting:await hostingSummary(settings),
     revenueByCategory,
     settings,
     sellers: sellers.map(sellerView),
@@ -1069,6 +1086,7 @@ export async function saveSettings(req, res) {
     deadlineHours: integer(v.deadlineHours, 1, 168)
   };
   const out = await tx(async s => {
+    await lockHosting(s);
     const c = await config(s);
     if (c.revision !== v.revision) fail('Settings changed. Refresh and try again.', 409);
     const extras={};
@@ -1097,10 +1115,26 @@ export async function saveSettings(req, res) {
     settings: out
   });
 }
+export async function saveHostingSettings(req,res) {
+  const capacity=hostingInteger(req.body.platformLiveLimit,1,20);
+  const settings=await tx(async s=>{
+    await lockHosting(s);
+    const c=await config(s);
+    if(c.revision!==req.body.revision) fail('Settings changed. Refresh and try again.',409);
+    if(await AuctionRoom.countDocuments({status:'Live'}).session(s)>capacity) fail('End live rooms before lowering the marketplace allowance.',409);
+    c.platformLiveLimit=capacity;
+    c.revision++;
+    await c.save({session:s});
+    await audit(s,req.user._id,'hosting-capacity-updated','auction',String(capacity));
+    return c;
+  });
+  json(res,{settings});
+}
 export async function reviewSeller(req, res) {
   const v = req.body;
   if (!['Approved', 'Rejected', 'Suspended'].includes(v.status)) fail('Choose an approval decision.');
   const seller = await tx(async s => {
+    await lockHosting(s);
     const seller = await AuctionSeller.findById(id(req.params.id)).session(s);
     if (!seller) fail('Seller not found.', 404);
     if (v.status !== 'Approved' && (await AuctionRoom.exists({
@@ -1113,6 +1147,10 @@ export async function reviewSeller(req, res) {
       if(!v[field] && seller[field]!==false && await AuctionRoom.exists({seller:seller._id,status:'Live',...categoryFilter(category)}).session(s)) fail('End the seller’s live auction before removing its category permission.',409);
       seller[field]=v[field];
     }
+    if(v.maxLiveAuctions!==undefined){
+      seller.maxLiveAuctions=hostingInteger(v.maxLiveAuctions,1,10);
+      if(await AuctionRoom.countDocuments({seller:seller._id,status:'Live'}).session(s)>effectiveSellerLimit(seller)) fail('End extra live rooms before reducing this seller’s allowance.',409);
+    }
     seller.status = v.status;
     if (!["immediate", "fortnightly", "monthly"].includes(v.frequency || "immediate")) fail("Choose the seller settlement frequency.");
     seller.settlementFrequency = v.frequency || "immediate";
@@ -1122,7 +1160,7 @@ export async function reviewSeller(req, res) {
     await seller.save({
       session: s
     });
-    await audit(s, req.user._id, `seller-${v.status}`, seller._id, seller.note);
+    await audit(s, req.user._id, `seller-${v.status}`, seller._id, `${seller.note} | Approved live rooms: ${seller.maxLiveAuctions??1}`);
     return seller;
   });
   json(res, {
@@ -1341,15 +1379,16 @@ export async function refundWallet(req, res) {
     refund: out
   });
 }
-export async function roomAccess(req, res) {
-  const r = await AuctionRoom.findById(id(req.params.id));
-  if (!r) fail('Auction not found.', 404);
+export async function roomAccess(req,res) {
+  const r=await AuctionRoom.findById(id(req.params.id));
+  if(!r) fail('Auction not found.',404);
   if(categoryOf(r)==='practice') await requirePractice(req.user);
-  const seller = await AuctionSeller.findById(r.seller),
-    host = fullAdmin(req.user) || seller?.status === 'Approved' && same(seller.user, req.user._id);
-  json(res, {
-    moderate: host || r.moderators.some(x => same(x, req.user._id))
-  });
+  const seller=await AuctionSeller.findById(r.seller);
+  const owner=fullAdmin(req.user)||seller?.status==='Approved'&&same(seller.user,req.user._id);
+  const active=seller?.status==='Approved'&&sellerAllowed(seller,categoryOf(r))&&['Scheduled','Live'].includes(r.status);
+  const operate=owner||active&&(r.operators||[]).some(x=>same(x,req.user._id));
+  const staff=owner||[...(r.operators||[]),...r.moderators,...(r.staffHistory||[])].some(x=>same(x,req.user._id));
+  json(res,{staff:!!staff,operate:!!operate,moderate:!!(operate||active&&r.moderators.some(x=>same(x,req.user._id)))});
 }
 export async function driverPurchases(req, res) {
   const d = await Driver.findOne({

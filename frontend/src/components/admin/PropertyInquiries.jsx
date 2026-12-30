@@ -1,3 +1,4 @@
+import AdminTable from '../layout/AdminTable';
 import React from "react";
 import AdminLayout from "../layout/AdminLayout";
 import MetaData from "../layout/MetaData";
@@ -34,7 +35,7 @@ const PropertyInquiries = () => {
         <div className="alert alert-secondary">No property inquiries have been submitted yet.</div>
       ) : (
         <div className="table-responsive">
-          <table className="table table-hover align-middle">
+          <AdminTable className="table table-hover align-middle">
             <thead>
               <tr>
                 <th>Property</th>
@@ -73,7 +74,7 @@ const PropertyInquiries = () => {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
     </AdminLayout>

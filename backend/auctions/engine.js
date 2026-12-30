@@ -4,6 +4,7 @@ import { fail, text, cents, integer } from '../hubs/rules.js';
 import { hubPresentation } from '../hubs/hubSettings.js';
 import { Settings } from '../hubs/models.js';
 import { categoryOf, categoryEnabled, sellerAllowed, requirePractice, checkBudget, adjustBudget, releaseLeader } from './budgets.js';
+import { prepareHostingStorage } from './hosting.js';
 import { fullAdmin } from '../hubs/permissions.js';
 export const same = (a, b) => a != null && b != null && String(a) === String(b);
 export const id = v => {
@@ -36,6 +37,7 @@ export async function ensureIndexes() {
       });
       await m.createIndexes();
     }));
+    await prepareHostingStorage();
   })().catch(e => {
     ready = null;
     throw e;
@@ -178,13 +180,18 @@ export function due(p) {
   if (!p.quoteAccepted || p.feeCents == null) return null;
   return p.winningCents + p.feeCents - (categoryOf(p) === 'secure' && p.depositMode === 'apply' ? p.depositCents : 0);
 }
-export async function hostRoom(r, user, s, moderation = false) {
+export async function hostRoom(r, user, s, permission = 'owner') {
   if (!r) fail('Auction not found.', 404);
   if (categoryOf(r) === 'practice') await requirePractice(user,s);
-  if (fullAdmin(user)) return;
-  if (moderation && r.moderators.some(x => same(x, user._id))) return;
+  if (fullAdmin(user)) return 'owner';
   const seller = await AuctionSeller.findById(r.seller).session(s || null);
-  if (!seller || seller.status !== 'Approved' || !same(seller.user, user._id)) fail('Only the approved host or admin can control this auction.', 403);
+  if (!seller || seller.status !== 'Approved') fail('The auction seller is not approved.',403);
+  if (same(seller.user,user._id)) return 'owner';
+  const operator = (r.operators || []).some(x => same(x,user._id));
+  const moderator = (r.moderators || []).some(x => same(x,user._id));
+  if (sellerAllowed(seller,categoryOf(r)) && ['Scheduled','Live'].includes(r.status) &&
+    ((permission === 'operator' && operator) || ((permission===true || permission==='moderation') && (operator || moderator)))) return operator?'operator':'moderator';
+  fail('You do not have permission to control this auction.',403);
 }
 export async function closeLot(s, r, l, now, actor) {
   if (!['Active', 'Paused'].includes(l.state)) return null;
@@ -278,7 +285,7 @@ export async function bid(user, roomId, body) {
     if (r.muted.some(x => same(x, user._id))) fail('You have been restricted from participating in this room.', 403);
     const seller = await AuctionSeller.findById(r.seller).session(s);
     if (!seller || seller.status !== 'Approved' || !sellerAllowed(seller,category)) fail('This seller is not currently approved.', 409);
-    if (same(seller.user, user._id) || r.moderators.some(x => same(x, user._id))) fail('Hosts and moderators cannot bid in their own auction.', 403);
+    if (same(seller.user, user._id) || r.moderators.some(x => same(x, user._id)) || (r.operators || []).some(x => same(x,user._id)) || (r.staffHistory || []).some(x => same(x,user._id))) fail('Hosts and room staff cannot bid in their own auction.', 403);
     const w = await AuctionWallet.findById(user._id).session(s);
     if (!w?.handle) fail('Choose an auction username before bidding.', 409);
     if (body.terms !== true) fail('Accept the auction terms before bidding.');

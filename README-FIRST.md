@@ -1,52 +1,64 @@
-# Tactical Trends Marketplace — Auction Hub V2
-**Release: 30 December 2026** | Incremental upgrade from Auction Hub V1
+# Tactical Trends Marketplace — Auction Hub V2.1 & Responsive Admin Workspace
+30 December 2026 | Combined incremental release
+
+## What this release contains
+
+**Multi-auction hosting**
+- Each existing/new seller defaults to one simultaneous live auction. Admin can approve 1–10 rooms per seller under Auction Operations → Sellers. The seller may choose single-room mode or use their approved allowance in Seller Studio.
+- Marketplace-wide capacity defaults to three live rooms, adjustable from 1–20 under Auction Operations → Settings → Live hosting capacity. Secure, Open and private Practice all consume slots. Three is a conservative starting configuration, not a guarantee of Render performance. Start with one seller / one live room, then test two before increasing the cap.
+- Scheduled auctions do not consume a live slot. Overlapping estimated sessions show an advisory warning at creation; sessions do not automatically begin/end according to the estimate. Ending or cancelling a room frees its slot. Lowering limits below the current live count is rejected.
+- Each live room has a separate product queue, one active product, server countdown, chat, winner and purchase records. A video ID cannot be reused across simultaneously live rooms. It may be reused after the first room ends.
+- Seller Studio shows status counters, room cards, live capacity, filters and per-room sales. Room summaries refresh every 30 seconds; the selected room uses the existing real-time stream. Open room controls in a new tab or assign each room to a different staff member.
+- Room-specific operator and chat moderator access. Assign a registered auction username from the Room team section. Operators can set the video, start a room, open a queued item, pause/resume/extend a timer, end the room, and moderate chat. Chat moderators can moderate chat only. Neither can manage seller bank details, payouts, the queue or room/team assignment, or cancel the room; they cannot bid in a room they have staffed. The owner and admin retain their existing control permissions.
+- An operator with a normal customer account can sign in, create an auction username under Wallet & inbox, visit /auction-hub/studio, and select Rooms assigned to you. They do not need an approved seller account. Private Practice staff also need practice access.
+- Real bids, verified deposits, unused balance refunds, Open declared budgets, Practice simulated funds, checkout, winner notifications, settlement and payment evidence retain the Auction Hub V2 rules. No new payment gateway or monetary wallet has been introduced.
+
+**Responsive administration**
+- Includes the previous complete 25-file responsive admin patch, with the Auction Operations component upgraded for V2.1. The shared mobile menu, section selectors, labelled table cards, responsive forms/modals, and individual Secure/Open finance cards apply across the admin workspace.
+- Marketplace orders, dashboard, catalogue/business operations, finance, payment/mail settings, seasonal appearance, property enquiries, products, users, reviews, promotions and delivery administration retain their functionality.
+- Desktop keeps the sidebar and table layout. Mobile layouts reorganize financial cards, forms, tables, navigation, and room controls to fit a narrow screen.
 
 ## Installation
-1. Back up/commit your current OnlineStore project. End any active auctions before deploying. This patch assumes the previous Auction Hub V1 update is already installed.
-2. Extract the ZIP; merge its backend and frontend directories into OnlineStore and replace the listed existing files. Keep the documentation separately if desired. UPDATE-MANIFEST.json lists source additions/replacements and checksums.
-3. In Windows PowerShell:
 
-    cd "E:\Web Projects\OnlineStore\frontend"
-    npm run build
-    cd ..
-    git status
-    git add .
-    git commit -m "Add separate secure and open auction bidding"
-    git push origin -u main
+Prerequisite: the current Marketplace with Auction Hub V2 (Secure/Open/Practice) already installed. This ZIP combines V2.1 and the responsive admin patch; you do not have to install the separate responsive patch first. Do not install older Auction Hub files on top of it.
 
-Review git status and do not commit secrets. If your deployment tracks frontend/build, follow your existing process to commit the newly generated build. No root build, new npm package or extra environment variables are needed. Restart the backend when testing locally; Render auto-deploy should redeploy both source changes after the push if configured. Check its logs. The existing MongoDB Atlas replica set/sharded deployment is needed for transactions. New collections and indexes are created automatically; existing documents missing category are treated as Secure. No manual migration or change to existing wallet balances is required.
+1. Finish active auctions, arrange a quiet maintenance window, and back up or commit the current source and normal database backup. This update changes the auction live-room index automatically on the first auction transaction.
+2. Extract this ZIP. Merge its backend and frontend folders into your existing OnlineStore project root, replacing the files requested. Do not replace entire folders. Copy all new files as well. See UPDATE-MANIFEST.json for exact paths and checksums.
+3. Build only the frontend. No root build, npm install, new dependency or new environment variable is required for this update.
 
-Protected exclusions: backend/app.js (including CORS), all .env/config secret files, PaymentMethod.jsx, frontend/build, node_modules, package manifests, tests and unrelated source files.
+```powershell
+cd "E:\Web Projects\OnlineStore\frontend"
+npm run build
+cd ..
+git status
+```
 
-## What changed
-Two public categories appear in Auction Hub: Secure Auction (original verified deposits) and Open Auction (unsecured/pay on winning). A third private Practice category is restricted to approved test accounts. The existing Secure enable setting, bank details, original wallet, existing lots and purchase records are retained. Open and Practice are initially disabled. Existing approved sellers retain Secure permission; Open and Practice permissions require explicit admin grant.
+4. Test locally where possible. Restart the backend after copying, or let Render restart it during deployment. The application requires the existing MongoDB Atlas replica set (as Auction Hub already did). The database user must have normal index-management permissions. On the first auction transaction, the application creates the hosting gate collection/indexes and removes only the old unique partial Live-per-seller index. No manual index drop or data rewrite is required. Do not deploy older auction code while one seller has several live rooms; end the extra rooms first if you need to roll back.
+5. If your existing Render build command only runs npm install, include your freshly rebuilt frontend/build output in your Git commit as usual, provided your repository tracks it. The build folder is deliberately not shipped. Review git status and commit only your intended changes.
 
-### Secure
-Existing workflow stays intact. A bank transfer plus approved screenshot credits the verified wallet. A leading bidder reserves the configured refundable deposit; lost bids release it. Winners apply a verified deposit to the balance or get it back after verified full payment, per the original auction setting.
+```powershell
+git add backend/auctions frontend/src
+# If your current deployment tracks frontend/build, also run:
+# git add frontend/build
+git commit -m "Add multi-auction hosting and responsive admin workspace"
+git push origin -u main
+```
 
-### Open
-On room entry, logged-in users with an auction username are prompted if they need a budget or must accept updated terms. They choose an amount or a custom amount and accept the responsible bidding agreement. If already funded with an adequate current non-cash budget, they may bid without another load. The budget is an absolute spending limit, not a payment or additive top-up. Each accepted leading bid reserves its full price; a self-increase reserves only the difference; an outbid/unsold/cancelled lot releases its reservation. A winning bid becomes an outstanding commitment. When a purchase is verified paid, that commitment becomes spent budget; when cancelled unpaid, it releases. After existing leading bids and unpaid commitments are resolved, a new declared budget can be set. Secure funds are never accessed. The full item price plus confirmed delivery is payable using the existing MoBanking, COD or external arrangement; credits cannot be cashed out, converted, transferred or deducted from a purchase.
+No backend/app.js, CORS, config/env, build, node_modules, package manifests, test files, or PaymentMethod.jsx are included.
 
-### Practice
-Practice is not a financial or purchase environment. Only approved practice users and full admins can view private rooms; sellers require both the Practice seller permission and practice user access. A practice seller can start without an external video URL. Practice rooms use authenticated polling; public rooms retain SSE + polling. Practice budgets, winning confirmations and simulated checkout are separate and labeled. Customer selects Simulate checkout; admin selects Simulate payment received then Simulate collection. No transfer verification, real delivery, bank reference, commissions, seller payout or real email is created. Practice results are excluded from financial totals and real payment/settlement actions are rejected by the server. Do not test real transfers in a Practice Auction.
+## First setup and acceptance checks
 
-## Configure Open Auctions
-1. Go to /admin/auctions > Settings. Keep Secure settings as currently configured. Under Open Auctions, paste your reviewed terms (a draft is supplied in this ZIP). Confirm terms, enable Open Auctions, and save. If MoBanking is offered, retain your actual receiving bank account. Payment deadline/commission/payment arrangements are shared settings, with the existing seller commission override.
-2. Suggested rollout: cap EC$500, maximum 3 combined active leading bids and outstanding wins, suspension after 2 reviewed non-payment cancellations. These are configurable; no minimum deposit applies to Open. Overdue due/review wins restrict new Open bids even below the cap. A reminder is queued for overdue unpaid purchases; SMTP delivery depends on existing email setup.
-3. Sellers: select an approved seller in the Sellers tab, tick the Open Auction permission and save. Existing seller approval is still required. Seller Studio > Create an auction > choose Open Auction. Category is immutable after creation; select a different category by creating a new event. Existing livestream and lot controls remain in place.
-4. Customer: sign in, create an auction username at /me/auctions, explore Open Auctions, open a room, set a responsible budget and agree before bidding. Use the Wallet & Inbox page to view both balances, declared budget history and wins categorized by type.
-5. Admin: in Purchases & payouts, verify real receipts and fulfilment as before. For an unpaid Open win after the deadline, choose cancel, verify no payment was received, enter the reason, and tick the non-payment incident checkbox only if applicable. Repeated incidents suspend Open access. Under Bidder access, restore access after review (clears the incident counter; does not remove outstanding obligations), or restrict access manually. Separate secure and open verified revenue/unpaid amounts appear in Overview. Noncash credits are never revenue or wallet liabilities.
+1. Sign in as full admin. Open Auction Operations → Settings. Confirm the marketplace live limit is 3. Save a different value only if needed.
+2. Open Sellers. Choose an approved test seller and set Maximum simultaneous live auctions to 2. Save seller decision. Leave category permissions as intended.
+3. For a safe test use two Private Practice rooms, with the seller and test operator approved for practice. In Seller Studio, choose Use my approved live room allowance. Create two rooms with distinct titles; overlap estimated times deliberately to see the advisory if exceeding the allowance. Create another room for capacity testing.
+4. Start room A and room B. A third live room from the same seller is rejected. If using real video in a test, reuse the first video ID and verify it is rejected whilst that room is live. Practice video is optional. 
+5. Open one product in each room, use separate test bidder accounts, verify countdowns, bids and winner notices stay in the right room. Verify practice creates no real payment or payout. End one room after the active lot finishes; verify a slot becomes available.
+6. Assign an operator by their auction username. Sign in as that operator separately, access Seller Studio, and verify only their assigned rooms can be managed. Confirm they cannot edit seller settings, remove products, cancel rooms, read bank/payout data, or bid in the assigned room. Revoke the assignment and confirm controls are denied.
+7. Attempt to reduce seller/platform capacity below active room counts; the save should be rejected. Complete active rooms and save successfully.
+8. On phones and tablets, check Admin navigation and Auction Operations (Overview, Settings, Sellers, Auctions, Payment evidence, Purchases & payouts), then Hub Operations, Dashboard, Orders, Products, Users, Reviews, Promotions, Property Inquiries, Appearance, and reports. Check labels, full currency amounts, action buttons and form fields. Also check desktop layout and restricted hub staff navigation.
 
-## Private practice walkthrough (recommended first)
-- Keep both public participation modes disabled if you are only testing. If the existing Secure mode is live and used, do not disrupt it; test in an isolated staging database.
-- In Settings enable Private Practice Auctions. Create test seller and two test buyer accounts via the ordinary registration system. Each chooses an auction username under /me/auctions.
-- Admin > Bidder access: enter each test username, select Approve practice user, and enter a reason; save. Admin > Sellers: approve seller application, tick Practice Auction and save.
-- Seller opens /auction-hub/studio, selects Practice Auction, creates one lot (start EC$20, increment EC$5, 30 seconds), goes live and starts lot; video optional.
-- Test buyers choose Private practice in Auction Hub and set a 100-coin practice budget. Buyer A bids 20, Buyer B bids 25; Buyer A returns to 100 available. Buyer B wins at 25 and has 75 available / 25 committed.
-- Winner opens inbox and selects Simulate checkout. Admin uses Purchases & payouts to simulate payment then collection. Winning card states Practice Only. Verify Secure and Open balances, financial totals, receipts and real payouts are unaffected.
-- Test with unapproved account: private rooms should be absent and direct public/API access rejected. Revoke test access after practice if no longer needed.
-- Practice validates workflows, not full live banking or real SMS/YouTube streaming.
+## Verification and limits
 
-## Release validation and remaining launch checks
-Frontend production build completed with pre-existing project lint warnings. 61 targeted frontend tests passed (including four new budget tests) and 23 backend checks passed (including four new V2 tests and expanded engine fixtures). Visually checked the 390px mobile category directory and budget modal with simulated data. Router import passed. Backend tests exercise real logic with isolated persistence doubles; real simultaneous transactions on a replica set were not tested in this environment because no local replica-set binary was available. No production deployment or real payments took place.
-Before public launch: use an isolated Atlas staging DB to verify concurrent bid/hold updates, repeated loads, outbid, multiple rooms, deadline expiry/recovery, secure purchases, open full-payment verification and cash reconciliation, cancellations, refunds, seller/category permissions, practice route isolation, email reminder delivery, and mobile livestream playback. Keep open and practice disabled until the applicable setup is complete. Use an always-on service for reliable scheduled public live auctions. Review customer terms and operating arrangements before enabling live money.
+Backend: 15 automated tests passed (existing Secure/Open/Practice engine and hosting regression tests with isolated persistence doubles, including serialized concurrent lifecycle attempts, duplicate video IDs, capacity and role checks).
+Frontend: see final release verification in UPDATE-MANIFEST.json. A broader suite includes an unrelated older ProductItem test that expects the old programmatic card navigation, although the existing card now uses links; that source is intentionally outside the patch.
+Production frontend: compiled successfully with existing warnings. Real MongoDB replica-set concurrency, actual Render capacity and physical-device layout still need the deployment checks above; no production database, site, or real payment was modified during development.

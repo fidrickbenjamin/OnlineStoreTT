@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Shell, useData, useAction, request, Field, TextArea, Community, Button, Feedback, Select, Photo, Badge, Stat, money, date } from './AuctionUI';
-import {categoryOf,CategoryBadge,categoryName,categoryEnabled,roomLink} from './AuctionBudget';
+import {categoryOf,CategoryBadge,categoryEnabled,roomLink} from './AuctionBudget';
+import { SellerHosting, RoomManager, RoomTeam } from './AuctionHosting';
 import { useLiveRoom } from './AuctionRoom';
 import { compressBankReceipt } from '../payments/mobankingApi';
 const newLot = () => ({
@@ -42,10 +43,12 @@ function LotForm({
 }
 export function HostControls({
   room,
-  refresh
+  refresh,
+  delegated=false,
+  hosting
 }) {
   const live = useLiveRoom(room._id,categoryOf(room)==='practice'),
-    r = live.data?.room || room,
+    r = live.data?.room && live.data.room.revision >= (room.revision??0) ? live.data.room : room,
     l = r.lots.find(l => String(l._id) === String(r.activeLot)),
     a = useAction(refresh),
     [url, setUrl] = useState(room.videoId || ''),
@@ -54,17 +57,20 @@ export function HostControls({
     [lot, setLot] = useState(newLot),
     [showAdd, setShowAdd] = useState(false),
     [confirmCancel, setConfirmCancel] = useState(false);
+  const panel=useRef(null);
+  useEffect(()=>{panel.current?.scrollIntoView?.({block:'start',behavior:'auto'});},[]);
+  const capacityFull=hosting && ((hosting.platformLive??0)>=(hosting.platformLimit??3) || (!delegated&&hosting.sellerLimit!=null&&hosting.sellerLive>=hosting.sellerLimit));
   const base = `/rooms/${room._id}`,
     run = (action, fields = {}) => a.act(`${base}/control`, {
       action,
       ...fields
     });
-  return <section className="auc-panel auc-host"><div className="auc-line"><h3>{r.title}</h3><CategoryBadge category={categoryOf(r)}/><Badge>{r.status}</Badge></div><Link to={roomLink(r)} target="_blank" rel="noreferrer">Open viewer room ↗</Link><Feedback error={a.error || live.error} message={a.message} />{['Scheduled', 'Live'].includes(r.status) && <><form className="auc-inline" onSubmit={e => {
+  return <section ref={panel} className="auc-panel auc-host"><div className="auc-line"><h3>{r.title}</h3><CategoryBadge category={categoryOf(r)}/><Badge>{r.status}</Badge></div><Link to={roomLink(r)} target="_blank" rel="noreferrer">Open viewer room ↗</Link><Feedback error={a.error || live.error} message={a.message} />{delegated&&<p className="auc-note">Room operator access · Only controls for this room are available.</p>}{['Scheduled', 'Live'].includes(r.status) && <><form className="auc-inline" onSubmit={e => {
         e.preventDefault();
         run('video', {
           videoId: url
         });
-      }}><Field label="YouTube live link or video ID" value={url} onChange={e => setUrl(e.target.value)} required /><Button type="submit" disabled={a.busy}>Save live video</Button></form>{r.status === 'Scheduled' && <><Button disabled={a.busy || (!r.videoId&&categoryOf(r)!=='practice')} onClick={() => run('start')}>Go live</Button><Button kind="ghost" onClick={() => setShowAdd(!showAdd)}>Add item</Button>{showAdd && <form onSubmit={async e => {
+      }}><Field label="YouTube live link or video ID" value={url} onChange={e => setUrl(e.target.value)} required /><Button type="submit" disabled={a.busy}>Save live video</Button></form>{r.status === 'Scheduled' && <><Button disabled={a.busy || capacityFull || (!r.videoId&&categoryOf(r)!=='practice')} onClick={() => run('start')}>Go live</Button>{capacityFull&&<p className="auc-note">Live capacity is full. Refresh when a slot becomes available.</p>}{!delegated&&<><Button kind="ghost" onClick={() => setShowAdd(!showAdd)}>Add item</Button>{showAdd && <form onSubmit={async e => {
           e.preventDefault();
           if (await run('addLot', {
             lot
@@ -75,19 +81,19 @@ export function HostControls({
         }}><LotForm lot={lot} edit={(k, v) => setLot({
             ...lot,
             [k]: v
-          })} /><Button type="submit" disabled={a.busy}>Add to queue</Button></form>}</>}{r.status === 'Live' && <>{l ? <div className="auc-host-active"><h4>{l.name}</h4><strong>{money(l.currentCents ?? l.startCents)} · {l.leaderHandle ? `@${l.leaderHandle}` : 'No bids'}</strong><p>{l.state === 'Paused' ? 'Paused' : `${Math.max(0, Math.ceil((new Date(l.endAt).getTime() - live.now) / 1000))} seconds left`}</p><div className="auc-inline"><Button disabled={a.busy} onClick={() => run(l.state === 'Paused' ? 'resume' : 'pause')}>{l.state === 'Paused' ? 'Resume' : 'Pause'} timer</Button><Field label="Extend seconds" type="number" min="5" max="120" value={seconds} onChange={e => setSeconds(e.target.value)} /><Button kind="ghost" disabled={a.busy || l.state === 'Paused'} onClick={() => run('extend', {
+          })} /><Button type="submit" disabled={a.busy}>Add to queue</Button></form>}</>}</>}{r.status === 'Live' && <>{l ? <div className="auc-host-active"><h4>{l.name}</h4><strong>{money(l.currentCents ?? l.startCents)} · {l.leaderHandle ? `@${l.leaderHandle}` : 'No bids'}</strong><p>{l.state === 'Paused' ? 'Paused' : `${Math.max(0, Math.ceil((new Date(l.endAt).getTime() - live.now) / 1000))} seconds left`}</p><div className="auc-inline"><Button disabled={a.busy} onClick={() => run(l.state === 'Paused' ? 'resume' : 'pause')}>{l.state === 'Paused' ? 'Resume' : 'Pause'} timer</Button><Field label="Extend seconds" type="number" min="5" max="120" value={seconds} onChange={e => setSeconds(e.target.value)} /><Button kind="ghost" disabled={a.busy || l.state === 'Paused'} onClick={() => run('extend', {
               seconds
-            })}>Extend time</Button></div></div> : <Button kind="ghost" disabled={a.busy} onClick={() => run('end')}>End livestream</Button>}<div className="auc-panel"><h4>Live moderation</h4><Field label="Auction username" value={handle} onChange={e => setHandle(e.target.value)} placeholder="username" /><div className="auc-inline">{[['mute', 'Restrict'], ['unmute', 'Restore'], ['moderator', 'Assign moderator'], ['removeModerator', 'Remove moderator']].map(([action, label]) => <Button kind="ghost" key={action} disabled={a.busy || !handle} onClick={() => a.act(`${base}/moderate`, {
+            })}>Extend time</Button></div></div> : <Button kind="ghost" disabled={a.busy} onClick={() => run('end')}>End livestream</Button>}<div className="auc-panel"><h4>Live moderation</h4><Field label="Auction username" value={handle} onChange={e => setHandle(e.target.value)} placeholder="username" /><div className="auc-inline">{[['mute', 'Restrict'], ['unmute', 'Restore']].map(([action, label]) => <Button kind="ghost" key={action} disabled={a.busy || !handle} onClick={() => a.act(`${base}/moderate`, {
               action,
               handle
             })}>{label}</Button>)}</div>{live.data?.chat.map(m => <div className="auc-line" key={m._id}><span>@{m.handle}: {m.message}</span><Button kind="ghost" disabled={a.busy} onClick={() => a.act(`${base}/moderate`, {
               action: 'hide',
               message: m._id
-            })}>Hide</Button></div>)}</div></>}</>}<h4>Product queue</h4>{r.lots.map((item, i) => <div className="auc-queue" key={item._id}><Photo src={item.image} /><div><b>{i + 1}. {item.name}</b><small>{money(item.startCents)} · {item.duration}s</small></div><Badge>{item.state}</Badge>{r.status === 'Live' && !l && item.state === 'Queued' && <Button disabled={a.busy} onClick={() => run('openLot', {
+            })}>Hide</Button></div>)}</div></>}</>}{!delegated&&['Scheduled','Live'].includes(r.status)&&<RoomTeam room={r} refresh={refresh}/>}<h4>Product queue</h4>{r.lots.map((item, i) => <div className="auc-queue" key={item._id}><Photo src={item.image} /><div><b>{i + 1}. {item.name}</b><small>{money(item.startCents)} · {item.duration}s</small></div><Badge>{item.state}</Badge>{r.status === 'Live' && !l && item.state === 'Queued' && <Button disabled={a.busy} onClick={() => run('openLot', {
         lot: item._id
-      })}>Start lot</Button>}{r.status === 'Scheduled' && r.lots.length > 1 && <Button kind="ghost" disabled={a.busy} onClick={() => run('removeLot', {
+      })}>Start lot</Button>}{!delegated && r.status === 'Scheduled' && r.lots.length > 1 && <Button kind="ghost" disabled={a.busy} onClick={() => run('removeLot', {
         lot: item._id
-      })}>Remove</Button>}</div>)}{['Scheduled', 'Live'].includes(r.status) && <><label className="auc-check"><input type="checkbox" checked={confirmCancel} onChange={e => setConfirmCancel(e.target.checked)} /> Confirm cancellation (outstanding winning purchases remain).</label><Button kind="danger" disabled={a.busy || !confirmCancel} onClick={() => run('cancel')}>Cancel auction</Button></>}</section>;
+      })}>Remove</Button>}</div>)}{!delegated && ['Scheduled', 'Live'].includes(r.status) && <><label className="auc-check"><input type="checkbox" checked={confirmCancel} onChange={e => setConfirmCancel(e.target.checked)} /> Confirm cancellation (outstanding winning purchases remain).</label><Button kind="danger" disabled={a.busy || !confirmCancel} onClick={() => run('cancel')}>Cancel auction</Button></>}</section>;
 }
 function SellerBank({
   seller,
@@ -123,7 +129,8 @@ function SellerBank({
         })} /></div><Feedback error={a.error} message={a.message} /><Button type="submit" disabled={a.busy}>Save secure bank details</Button></form></section>;
 }
 export default function AuctionStudio() {
-  const studio = useData('/studio'),
+  const location=useLocation(), initialRoom=new URLSearchParams(location.search).get('room')||'';
+  const studio = useData('/studio',30000),
     cfg = useData('/config'),
     a = useAction(studio.refresh),
     d = studio.data,
@@ -141,14 +148,19 @@ export default function AuctionStudio() {
       category: 'secure',
       description: '',
       videoId: '',
-      scheduledAt: ''
+      scheduledAt: '',
+      plannedDurationMinutes: '60'
     }),
     [lots, setLots] = useState([newLot()]),
-    [selected, setSelected] = useState(''),
-    [showCreate, setShowCreate] = useState(false);
+    [selected, setSelected] = useState(initialRoom),
+    [showCreate, setShowCreate] = useState(false),
+    [assigned,setAssigned]=useState(initialRoom),
+    [warning,setWarning]=useState(''),
+    [salesRoom,setSalesRoom]=useState('all');
   const activeRoom = d?.rooms.find(r => r._id === selected),
+    assignedRoom=d?.assignedRooms?.find(r=>r._id===assigned),
     sales = d?.purchases || [];
-  return <Shell title="Auction Seller Studio" subtitle="Prepare your live shopping event, control bids and track seller earnings."><Feedback error={studio.error || a.error} message={a.message} />{studio.loading && <p>Loading studio…</p>}{d && (!s || ['Pending', 'Rejected'].includes(s.status) ? <section className="auc-panel"><h2>Apply to become an auction seller</h2>{s && <p><Badge>{s.status}</Badge> {s.note}</p>}<form onSubmit={e => {
+  return <Shell title="Auction Seller Studio" subtitle="Prepare your live shopping event, control bids and track seller earnings."><Feedback error={studio.error || a.error} message={a.message} />{studio.loading && <p>Loading studio…</p>}{!!d?.assignedRooms?.length&&<section className="auc-panel"><h2>Rooms assigned to you</h2><p>Operate only the live auctions you have been assigned.</p><RoomManager rooms={d.assignedRooms} selected={assigned} onSelect={id=>{setAssigned(id);setSelected('');}} assigned studioLink/>{assignedRoom&&<HostControls key={assignedRoom._id} room={assignedRoom} refresh={studio.refresh} hosting={d.hosting} delegated/>}</section>}{d && (!s || ['Pending', 'Rejected'].includes(s.status) ? <section className="auc-panel"><h2>Apply to become an auction seller</h2>{s && <p><Badge>{s.status}</Badge> {s.note}</p>}<form onSubmit={e => {
         e.preventDefault();
         a.act('/seller', application);
       }}><div className="auc-form-grid">{[['name', 'Business / seller name'], ['phone', 'Contact number'], ['pickup', 'Pickup address / landmark']].map(([k, t]) => <Field key={k} label={t} value={application[k]} required onChange={e => setApplication({
@@ -163,7 +175,7 @@ export default function AuctionStudio() {
         })} /><label className="auc-check"><input type="checkbox" checked={application.terms} onChange={e => setApplication({
             ...application,
             terms: e.target.checked
-          })} /> I will provide accurate descriptions, follow the auction rules and fulfil each confirmed sale.</label><Button type="submit" disabled={a.busy || !application.terms}>Submit seller application</Button></form></section> : s.status === 'Suspended' ? <p className="auc-error">Your seller account is suspended. Contact admin.</p> : <><div className="auc-stats"><Stat label="Recorded sales (recent 150)" value={money(sales.filter(p => categoryOf(p)!=='practice' && p.payment === 'Paid').reduce((sum, p) => sum + p.winningCents, 0))} /><Stat label="Eligible outstanding settlement" value={money(sales.filter(p => categoryOf(p)!=='practice' && p.payment === 'Paid' && p.stage === 'Delivered' && !p.settledAt).reduce((sum, p) => sum + p.sellerDueCents, 0))} /></div><section className="auc-panel"><h2>Upcoming & live auctions</h2><Button onClick={() => setShowCreate(!showCreate)}>{showCreate ? 'Close setup' : 'Create an auction'}</Button>{showCreate && <form onSubmit={async e => {
+          })} /> I will provide accurate descriptions, follow the auction rules and fulfil each confirmed sale.</label><Button type="submit" disabled={a.busy || !application.terms}>Submit seller application</Button></form></section> : s.status === 'Suspended' ? <p className="auc-error">Your seller account is suspended. Contact admin.</p> : <><div className="auc-stats"><Stat label="Recorded sales (recent 150)" value={money(sales.filter(p => categoryOf(p)!=='practice' && p.payment === 'Paid').reduce((sum, p) => sum + p.winningCents, 0))} /><Stat label="Eligible outstanding settlement" value={money(sales.filter(p => categoryOf(p)!=='practice' && p.payment === 'Paid' && p.stage === 'Delivered' && !p.settledAt).reduce((sum, p) => sum + p.sellerDueCents, 0))} /></div><SellerHosting hosting={d.hosting} refresh={studio.refresh}/><section className="auc-panel"><h2>Upcoming & live auctions</h2><small>Room summaries refresh every 30 seconds. Open individual controls for the live timer.</small><Button kind="ghost" onClick={studio.refresh}>Refresh room status</Button>{warning&&<p className="auc-note" role="status">{warning}</p>}<Button onClick={() => setShowCreate(!showCreate)}>{showCreate ? 'Close setup' : 'Create an auction'}</Button>{showCreate && <form onSubmit={async e => {
           e.preventDefault();
           const result = await a.act('/rooms', {
             ...event,
@@ -172,6 +184,8 @@ export default function AuctionStudio() {
           });
           if (result) {
             setSelected(result.room._id);
+            setAssigned('');
+            setWarning(result.scheduleWarning||'');
             setShowCreate(false);
           }
         }}><Select label="Auction category" value={event.category} onChange={e=>setEvent({...event,category:e.target.value})}><option value="secure" disabled={s.secureAllowed===false||!cfg.data?.enabled}>Secure Auction — verified deposit</option><option value="open" disabled={!s.openAllowed||!cfg.data?.openEnabled}>Open Auction — payment after winning</option><option value="practice" disabled={!s.practiceAllowed||!d.practiceAllowed||!cfg.data?.practiceEnabled}>Private Practice Auction — simulated</option></Select><p className="auc-note">{event.category==='secure'?'Verified wallet deposits are required.':event.category==='open'?'No customer funds are collected before bidding. Winning customers must pay the full item price.':'Only approved practice users can join. No real money or delivery.'} Category cannot be changed after creation.</p><Field label="Auction title" required value={event.title} onChange={e => setEvent({
@@ -183,15 +197,15 @@ export default function AuctionStudio() {
           })} /><Field label="Scheduled date & time (your device's local time)" type="datetime-local" required value={event.scheduledAt} onChange={e => setEvent({
             ...event,
             scheduledAt: e.target.value
-          })} /><Field label="YouTube live video URL (can add later)" value={event.videoId} onChange={e => setEvent({
+          })} /><Field label="Estimated session duration (minutes)" type="number" min="10" max="480" required value={event.plannedDurationMinutes} onChange={e=>setEvent({...event,plannedDurationMinutes:e.target.value})}/><Field label="YouTube live video URL (can add later)" value={event.videoId} onChange={e => setEvent({
             ...event,
             videoId: e.target.value
           })} />{lots.map((lot, i) => <LotForm key={i} lot={lot} edit={(k, v) => setLots(rows => rows.map((l, n) => n === i ? {
             ...l,
             [k]: v
-          } : l))} remove={lots.length > 1 ? () => setLots(rows => rows.filter((_, n) => i !== n)) : null} />)}<Button kind="ghost" disabled={lots.length >= 40} onClick={() => setLots([...lots, newLot()])}>Add another product</Button> <Button type="submit" disabled={a.busy || !categoryEnabled(cfg.data,event.category) || (event.category==='secure'?s.secureAllowed===false:event.category==='open'?!s.openAllowed:!s.practiceAllowed||!d.practiceAllowed)}>Save scheduled auction</Button></form>}<div className="auc-tabs">{d.rooms.map(r => <Button key={r._id} kind={selected === r._id ? 'primary' : 'ghost'} onClick={() => setSelected(r._id)}>{r.title} · {categoryName(categoryOf(r))} · {r.status}</Button>)}</div></section>{activeRoom && <HostControls key={activeRoom._id} room={activeRoom} refresh={studio.refresh} />}<SellerBank seller={s} refresh={studio.refresh} /><section className="auc-panel"><h2>Auction sales & payouts</h2>{sales.map(p => <div className="auc-panel" key={p._id}><CategoryBadge category={categoryOf(p)}/><b>{p.item} · @{p.handle}</b><div className="auc-line"><span>Winning bid</span><b>{money(p.winningCents)}</b></div><div className="auc-line"><span>Commission / net seller earnings</span><b>{money(p.commissionCents)} / {money(p.sellerDueCents)}</b></div><p><Badge>{p.stage}</Badge> <Badge>{p.payment}</Badge> {p.settledAt ? `Settled ${date(p.settledAt)}` : p.payoutRequestedAt ? 'Payout requested' : 'Unsettled'}</p>{p.stage === 'Checkout' && <Button disabled={a.busy || !(p.payment==='Paid'||(p.payment==='Due'&&categoryOf(p)!=='practice'))} onClick={() => a.act(`/purchases/${p._id}/seller`, {
+          } : l))} remove={lots.length > 1 ? () => setLots(rows => rows.filter((_, n) => i !== n)) : null} />)}<Button kind="ghost" disabled={lots.length >= 40} onClick={() => setLots([...lots, newLot()])}>Add another product</Button> <Button type="submit" disabled={a.busy || !categoryEnabled(cfg.data,event.category) || (event.category==='secure'?s.secureAllowed===false:event.category==='open'?!s.openAllowed:!s.practiceAllowed||!d.practiceAllowed)}>Save scheduled auction</Button></form>}<RoomManager rooms={d.rooms} selected={selected} onSelect={id=>{setSelected(id);setAssigned('');}} counts={d.hosting?.statusCounts} studioLink/></section>{activeRoom && <HostControls key={activeRoom._id} room={activeRoom} refresh={studio.refresh} hosting={d.hosting} />}<SellerBank seller={s} refresh={studio.refresh} /><section className="auc-panel"><h2>Auction sales & payouts</h2><Select label="Filter sales by auction" value={salesRoom} onChange={e=>setSalesRoom(e.target.value)}><option value="all">All auctions</option>{d.rooms.map(r=><option key={r._id} value={r._id}>{r.title}</option>)}</Select>{sales.filter(p=>salesRoom==='all'||p.room===salesRoom).map(p => <div className="auc-panel" key={p._id}><CategoryBadge category={categoryOf(p)}/><b>{p.item} · @{p.handle}</b><div className="auc-line"><span>Winning bid</span><b>{money(p.winningCents)}</b></div><div className="auc-line"><span>Commission / net seller earnings</span><b>{money(p.commissionCents)} / {money(p.sellerDueCents)}</b></div><p><Badge>{p.stage}</Badge> <Badge>{p.payment}</Badge> {p.settledAt ? `Settled ${date(p.settledAt)}` : p.payoutRequestedAt ? 'Payout requested' : 'Unsettled'}</p>{p.stage === 'Checkout' && <Button disabled={a.busy || !(p.payment==='Paid'||(p.payment==='Due'&&categoryOf(p)!=='practice'))} onClick={() => a.act(`/purchases/${p._id}/seller`, {
             action: 'ready'
           })}>Mark ready</Button>}{categoryOf(p)!=='practice' && p.stage === 'Delivered' && p.payment === 'Paid' && !p.settledAt && !p.payoutRequestedAt && <Button onClick={() => a.act(`/purchases/${p._id}/seller`, {
             action: 'requestPayout'
-          })}>Request seller payout</Button>}</div>)}{!sales.length && <p>No auction sales yet.</p>}</section></>)}</Shell>;
+          })}>Request seller payout</Button>}</div>)}{!sales.some(p=>salesRoom==='all'||p.room===salesRoom) && <p>No auction sales for this selection.</p>}</section></>)}</Shell>;
 }

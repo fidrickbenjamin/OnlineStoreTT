@@ -19,6 +19,7 @@ export const AuctionSettings = model('AuctionSettings', {
     type: Boolean,
     default: false
   },
+  platformLiveLimit: { type: Number, default: 3, min: 1, max: 20, validate: Number.isInteger },
   openEnabled: { type: Boolean, default: false },
   practiceEnabled: { type: Boolean, default: false },
   openTerms: { type: String, default: '' },
@@ -117,6 +118,8 @@ export const AuctionSeller = model('AuctionSeller', {
     default: 'Pending'
   },
   commissionBps: Number,
+  maxLiveAuctions: { type: Number, default: 1, min: 1, max: 10, validate: Number.isInteger },
+  hostingPreference: { type: String, enum: ['approved', 'single'], default: 'approved' },
   secureAllowed: { type: Boolean, default: true },
   openAllowed: { type: Boolean, default: false },
   practiceAllowed: { type: Boolean, default: false },
@@ -174,6 +177,7 @@ export const AuctionRoom = model('AuctionRoom', {
   description: String,
   videoId: String,
   scheduledAt: Date,
+  plannedDurationMinutes: { type: Number, default: 60, min: 10, max: 480 },
   status: {
     type: String,
     enum: ['Scheduled', 'Live', 'Ended', 'Cancelled'],
@@ -188,6 +192,8 @@ export const AuctionRoom = model('AuctionRoom', {
   },
   muted: [O],
   moderators: [O],
+  operators: [O],
+  staffHistory: [O],
   commissionBps: Number,
   depositMode: String,
   deadlineHours: Number,
@@ -204,13 +210,13 @@ AuctionRoom.schema.index({
   seller: 1,
   createdAt: -1
 });
-AuctionRoom.schema.index({
-  seller: 1
-}, {
-  unique: true,
-  partialFilterExpression: {
-    status: "Live"
-  }
+AuctionRoom.schema.index({seller: 1, status: 1, scheduledAt: 1});
+AuctionRoom.schema.index({status: 1, videoId: 1});
+AuctionRoom.schema.index({operators: 1, status: 1});
+// A single transactional write prevents concurrent starts from exceeding either limit.
+export const AuctionHostingGate = model('AuctionHostingGate', {
+  _id: String,
+  epoch: { type: Number, default: 0 }
 });
 export const AuctionBid = model('AuctionBid', {
   room: {
@@ -469,4 +475,4 @@ export const AuctionBudgetLedger = model('AuctionBudgetLedger', {
 });
 AuctionBudgetLedger.schema.index({ user: 1, category: 1, createdAt: -1 });
 AuctionPurchase.schema.index({ user: 1, category: 1, payment: 1, deadline: 1 });
-export const models = [AuctionBudget, AuctionBudgetLedger, AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund];
+export const models = [AuctionHostingGate, AuctionBudget, AuctionBudgetLedger, AuctionSettings, AuctionWallet, AuctionLedger, AuctionSeller, AuctionRoom, AuctionBid, AuctionChat, AuctionPurchase, AuctionProof, AuctionAudit, AuctionReconciliation, AuctionRefund];
