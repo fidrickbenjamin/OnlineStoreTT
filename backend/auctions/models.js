@@ -162,7 +162,10 @@ const lot = new Schema({
   endAt: Date,
   remainingMs: Number,
   finishedAt: Date,
-  result: O
+  result: O,
+  attempt: { type: Number, default: 1, min: 1 },
+  rerunOf: O,
+  rerunTo: O
 }, {
   timestamps: false
 });

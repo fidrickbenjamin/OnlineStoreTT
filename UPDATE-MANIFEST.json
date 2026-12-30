@@ -1,59 +1,42 @@
 {
-  "release": "Auction Hub V2.2 \u2014 seller category access and admin navigation contrast",
+  "release": "Auction Hub V2.3 \u2014 unsold lot rerun and next lot controls",
   "date": "2026-12-30",
-  "requires": "Auction Hub V2.1 & Responsive Admin combined release",
+  "requires": "Auction Hub V2.2 Seller Access and Admin Menu update",
   "sourceFiles": [
     {
       "path": "backend/auctions/controllers.js",
       "action": "replace",
-      "sha256": "60abd002b674ff660f33e21694481fa506f82f83c251d711db4a0ed030823941"
-    },
-    {
-      "path": "backend/auctions/engine.js",
-      "action": "replace",
-      "sha256": "5543b15aeba27248dd924851d5f65f65d91b3676e0b367c5f4325a9fe830f7b0"
+      "sha256": "cc8457138ccfa9bf702db2290ef4d8c32eae8a5b65a8b1df48808ea10d45576e"
     },
     {
       "path": "backend/auctions/models.js",
       "action": "replace",
-      "sha256": "c6789adaa08347557c3e80d8042e45a99b64ba3041648b9fb81b468fbd8a512d"
-    },
-    {
-      "path": "backend/auctions/routes.js",
-      "action": "replace",
-      "sha256": "39fe2ffdc85c4506bce7946fa5cacd9c7e9a5f9618bc700ad466c0aee39637a5"
-    },
-    {
-      "path": "frontend/src/components/auctions/AdminAuctions.jsx",
-      "action": "replace",
-      "sha256": "943346af0ba7a3fe9ec097165dbb4ffc247885d4b0fdab5d1b53cbf1c53cfca8"
-    },
-    {
-      "path": "frontend/src/components/auctions/AuctionHosting.jsx",
-      "action": "replace",
-      "sha256": "ee7da5ae2bab562cd33df70eac008ef168c5a3f7dc705d96949cfadcbd7e9c45"
-    },
-    {
-      "path": "frontend/src/components/auctions/AuctionRoom.jsx",
-      "action": "replace",
-      "sha256": "ab049ea090c20c4917d7f8ac416984e32373d04f60dfbfa8519f3e33d30752f7"
+      "sha256": "1dba96f04fbf6fa7bf1eceb6e13c91bd3941041004596c3b8b1e46d97593c6e1"
     },
     {
       "path": "frontend/src/components/auctions/AuctionStudio.jsx",
       "action": "replace",
-      "sha256": "f1b70e22349ea641b00f330c6c66b77738179ffc0e8a1a7a3dd4c3ce72283625"
+      "sha256": "5e8a32a442e02159e24c13faf8087644ac7806e8d49c2b0178cd5a3504b84831"
     },
     {
-      "path": "frontend/src/components/layout/adminResponsive.css",
+      "path": "frontend/src/components/auctions/AuctionRoom.jsx",
       "action": "replace",
-      "sha256": "27f7cc3a58901cba17dd67f846168af7e4992f4d8c4a29410edf91e31de965e9"
+      "sha256": "b96b8026e4e77e63aa00c7f5de35640b2e10e031a3e586b3989306242724d587"
+    },
+    {
+      "path": "frontend/src/components/auctions/AuctionHosting.jsx",
+      "action": "replace",
+      "sha256": "dcf8cf57fa338681928272c46589f2bb69d9dcb1ffb3e660e9624dc87f469fa0"
+    },
+    {
+      "path": "frontend/src/components/auctions/AuctionHub.jsx",
+      "action": "replace",
+      "sha256": "79ef784cf374894311b5c338b0be71e9462429d59e4960d2f78919817285d44f"
+    },
+    {
+      "path": "frontend/src/components/auctions/auction.css",
+      "action": "replace",
+      "sha256": "dea527f17cdc0a53480acd94856f8a30a9b89bd9436922c09c8cfcbe946ec1aa"
     }
-  ],
-  "verification": {
-    "backend": "16 passed; isolated persistence doubles",
-    "frontend": "32 passed in 5 targeted suites",
-    "build": "Production frontend build successful with existing lint warnings",
-    "contrast": "All selected navigation text/background pairs at least 8.24:1",
-    "deviceValidation": "Physical device and production validation pending"
-  }
+  ]
 }

@@ -68,6 +68,9 @@ export function HostControls({
   const panel=useRef(null);
   useEffect(()=>{panel.current?.scrollIntoView?.({block:'start',behavior:'auto'});},[]);
   const categoryPaused=participation!=null&&!liveEnabled(participation,categoryOf(r));
+  const latestCompleted=r.lots.filter(item=>['Sold','Unsold','Cancelled'].includes(item.state)).sort((a,b)=>new Date(b.finishedAt||0)-new Date(a.finishedAt||0))[0];
+  const nextQueued=r.lots.find(item=>item.state==='Queued');
+  const canRerun=item=>r.status==='Live'&&!l&&item?.state==='Unsold'&&!item.rerunTo&&r.lots.length<200;
   const capacityFull=hosting && ((hosting.platformLive??0)>=(hosting.platformLimit??3) || (!delegated&&hosting.sellerLimit!=null&&hosting.sellerLive>=hosting.sellerLimit));
   const base = `/rooms/${room._id}`,
     run = (action, fields = {}) => a.act(`${base}/control`, {
@@ -90,17 +93,30 @@ export function HostControls({
         }}><LotForm lot={lot} edit={(k, v) => setLot({
             ...lot,
             [k]: v
-          })} /><Button type="submit" disabled={a.busy}>Add to queue</Button></form>}</>}</>}{r.status === 'Live' && <>{l ? <div className="auc-host-active"><h4>{l.name}</h4><strong>{money(l.currentCents ?? l.startCents)} · {l.leaderHandle ? `@${l.leaderHandle}` : 'No bids'}</strong><p>{l.state === 'Paused' ? 'Paused' : `${Math.max(0, Math.ceil((new Date(l.endAt).getTime() - live.now) / 1000))} seconds left`}</p><div className="auc-inline"><Button disabled={a.busy} onClick={() => run(l.state === 'Paused' ? 'resume' : 'pause')}>{l.state === 'Paused' ? 'Resume' : 'Pause'} timer</Button><Field label="Extend seconds" type="number" min="5" max="120" value={seconds} onChange={e => setSeconds(e.target.value)} /><Button kind="ghost" disabled={a.busy || l.state === 'Paused'} onClick={() => run('extend', {
+          })} /><Button type="submit" disabled={a.busy}>Add to queue</Button></form>}</>}</>}{r.status === 'Live' && <>{l ? <div className="auc-host-active"><h4>{l.name}</h4>{l.attempt>1&&<span className="auc-attempt-label">Rerun · Attempt {l.attempt}</span>}<strong>{money(l.currentCents ?? l.startCents)} · {l.leaderHandle ? `@${l.leaderHandle}` : 'No bids'}</strong><p>{l.state === 'Paused' ? 'Paused' : `${Math.max(0, Math.ceil((new Date(l.endAt).getTime() - live.now) / 1000))} seconds left`}</p><div className="auc-inline"><Button disabled={a.busy} onClick={() => run(l.state === 'Paused' ? 'resume' : 'pause')}>{l.state === 'Paused' ? 'Resume' : 'Pause'} timer</Button><Field label="Extend seconds" type="number" min="5" max="120" value={seconds} onChange={e => setSeconds(e.target.value)} /><Button kind="ghost" disabled={a.busy || l.state === 'Paused'} onClick={() => run('extend', {
               seconds
-            })}>Extend time</Button></div></div> : <Button kind="ghost" disabled={a.busy} onClick={() => run('end')}>End livestream</Button>}<div className="auc-panel"><h4>Live moderation</h4><Field label="Auction username" value={handle} onChange={e => setHandle(e.target.value)} placeholder="username" /><div className="auc-inline">{[['mute', 'Restrict'], ['unmute', 'Restore']].map(([action, label]) => <Button kind="ghost" key={action} disabled={a.busy || !handle} onClick={() => a.act(`${base}/moderate`, {
+            })}>Extend time</Button></div></div> : <div className="auc-lot-decision" role="status">
+          <span className="auc-eyebrow">Host controls · Between lots</span>
+          <h4>{latestCompleted?.state==='Unsold'?'Lot closed without sale':nextQueued?'Ready for the next item':'No queued items'}</h4>
+          {latestCompleted?.state==='Unsold'&&<><p><b>{latestCompleted.name}</b> · Attempt {latestCompleted.attempt||1}</p><p>{latestCompleted.leaderHandle?'The reserve price was not reached. Any reserved bidding credits or deposit have been released.':'No bids were placed before the countdown ended.'} No purchase was created.</p></>}
+          {canRerun(latestCompleted)&&<p>Start a fresh countdown with the same starting price and bidding rules, or move to another item.</p>}
+          {nextQueued&&<p>Next queued item: <b>{nextQueued.name}</b></p>}
+          {r.lots.length>=200&&<p>The room has reached its attempt limit. Remaining queued items can still be started.</p>}
+          {categoryPaused&&<p className="auc-note">Live participation is paused for this category.</p>}
+          <div className="auc-lot-decision-actions">
+            {canRerun(latestCompleted)&&<Button disabled={a.busy||categoryPaused} onClick={()=>run('rerunLot',{lot:latestCompleted._id})}>Rerun unsold lot</Button>}
+            {nextQueued&&<Button kind={canRerun(latestCompleted)?'ghost':'primary'} disabled={a.busy||categoryPaused} onClick={()=>run('openLot',{lot:nextQueued._id})}>Start next lot</Button>}
+            <Button kind="ghost" disabled={a.busy} onClick={()=>run('end')}>End livestream</Button>
+          </div>
+        </div>}<div className="auc-panel"><h4>Live moderation</h4><Field label="Auction username" value={handle} onChange={e => setHandle(e.target.value)} placeholder="username" /><div className="auc-inline">{[['mute', 'Restrict'], ['unmute', 'Restore']].map(([action, label]) => <Button kind="ghost" key={action} disabled={a.busy || !handle} onClick={() => a.act(`${base}/moderate`, {
               action,
               handle
             })}>{label}</Button>)}</div>{live.data?.chat.map(m => <div className="auc-line" key={m._id}><span>@{m.handle}: {m.message}</span><Button kind="ghost" disabled={a.busy} onClick={() => a.act(`${base}/moderate`, {
               action: 'hide',
               message: m._id
-            })}>Hide</Button></div>)}</div></>}</>}{!delegated&&['Scheduled','Live'].includes(r.status)&&<RoomTeam room={r} refresh={refresh}/>}<h4>Product queue</h4>{r.lots.map((item, i) => <div className="auc-queue" key={item._id}><Photo src={item.image} /><div><b>{i + 1}. {item.name}</b><small>{money(item.startCents)} · {item.duration}s</small></div><Badge>{item.state}</Badge>{r.status === 'Live' && !l && item.state === 'Queued' && <Button disabled={a.busy} onClick={() => run('openLot', {
+            })}>Hide</Button></div>)}</div></>}</>}{!delegated&&['Scheduled','Live'].includes(r.status)&&<RoomTeam room={r} refresh={refresh}/>}<h4>Product queue</h4>{r.lots.map((item, i) => <div className="auc-queue" key={item._id}><Photo src={item.image} /><div><b>{i + 1}. {item.name}</b><small>{money(item.startCents)} · {item.duration}s{item.attempt>1?` · Attempt ${item.attempt}`:''}{item.rerunTo?' · Rerun started':''}</small></div><Badge>{item.state}</Badge>{r.status === 'Live' && !l && item.state === 'Queued' && <Button disabled={a.busy||categoryPaused} onClick={() => run('openLot', {
         lot: item._id
-      })}>Start lot</Button>}{!delegated && r.status === 'Scheduled' && r.lots.length > 1 && <Button kind="ghost" disabled={a.busy} onClick={() => run('removeLot', {
+      })}>Start lot</Button>}{canRerun(item)&&item._id!==latestCompleted?._id&&<Button kind="ghost" disabled={a.busy||categoryPaused} onClick={()=>run('rerunLot',{lot:item._id})}>Rerun lot</Button>}{!delegated && r.status === 'Scheduled' && r.lots.length > 1 && <Button kind="ghost" disabled={a.busy} onClick={() => run('removeLot', {
         lot: item._id
       })}>Remove</Button>}</div>)}{!delegated && ['Scheduled', 'Live'].includes(r.status) && <><label className="auc-check"><input type="checkbox" checked={confirmCancel} onChange={e => setConfirmCancel(e.target.checked)} /> Confirm cancellation (outstanding winning purchases remain).</label><Button kind="danger" disabled={a.busy || !confirmCancel} onClick={() => run('cancel')}>Cancel auction</Button></>}</section>;
 }

@@ -97,6 +97,9 @@ const publicLot = l => ({
   endAt: l.endAt,
   remainingMs: l.remainingMs,
   finishedAt: l.finishedAt,
+  attempt: l.attempt ?? 1,
+  rerunOf: l.rerunOf,
+  rerunTo: l.rerunTo,
   nextCents: nextBid(l),
   reserveMet: !!l.leader && l.currentCents >= l.reserveCents
 });
@@ -505,8 +508,9 @@ export async function control(req, res) {
     const action=v.action;
     if(['start','end','cancel','video'].includes(action)) await lockHosting(s);
     const r=await AuctionRoom.findById(roomId).session(s);
-    const role=await hostRoom(r,req.user,s,['video','start','openLot','pause','resume','extend','end'].includes(action)?'operator':'owner');
+    const role=await hostRoom(r,req.user,s,['video','start','openLot','rerunLot','pause','resume','extend','end'].includes(action)?'operator':'owner');
     const l=r.lots.id(r.activeLot),now=Date.now();
+    let auditDetail;
     if (action === 'video') {
       if (!['Scheduled', 'Live'].includes(r.status)) fail('Auction already ended.');
       const video=videoId(v.videoId);
@@ -549,11 +553,31 @@ export async function control(req, res) {
         r.awaitingActivation=false;
       }
       r.status = 'Live';
-    } else if (action === 'openLot') {
+    } else if (action === 'openLot' || action === 'rerunLot') {
       await requireOpen(s,categoryOf(r));
-      if (r.status !== 'Live' || l) fail('Wait for the active lot to finish.');
-      const target = r.lots.id(id(v.lot));
-      if (!target || target.state !== 'Queued') fail('Choose an unsold queued item.');
+      if (r.status !== 'Live' || l || r.activeLot) fail('Wait for the active lot to finish before starting another lot.',409);
+      const source=r.lots.id(id(v.lot));
+      let target=source;
+      if(action==='rerunLot'){
+        if(!source || source.state!=='Unsold' || source.rerunTo || source.result) fail('Only an unsold lot with no previous rerun can be restarted.',409);
+        if(r.lots.length>=200) fail('This room has reached its lot attempt limit. Start a new auction to continue.',409);
+        if(await AuctionPurchase.exists({room:r._id,lot:source._id}).session(s)) fail('This lot already has a purchase record and cannot be rerun.',409);
+        // A fresh subdocument ID isolates the round, so stale bids cannot affect it.
+        // The previous round was settled already; never release its wallet hold twice.
+        target=r.lots.create({
+          name:source.name,description:source.description,image:source.image,condition:source.condition,
+          startCents:source.startCents,incrementCents:source.incrementCents,reserveCents:source.reserveCents,
+          depositCents:source.depositCents,duration:source.duration,antiSnipe:source.antiSnipe,maxExtensions:source.maxExtensions,
+          attempt:(source.attempt??1)+1,rerunOf:source._id,extensions:0
+        });
+        r.lots.push(target);
+        // Resolve the stored subdocument to ensure updates are tracked by Mongoose.
+        target=r.lots.id(target._id);
+        source.rerunTo=target._id;
+        auditDetail=`Previous attempt ${source._id}; new attempt ${target._id}`;
+      } else {
+        if(!target || target.state!=='Queued') fail('Choose an unsold queued item.',409);
+      }
       target.state = 'Active';
       target.endAt = new Date(now + target.duration * 1000);
       r.activeLot = target._id;
@@ -594,7 +618,7 @@ export async function control(req, res) {
     await r.save({
       session: s
     });
-    await audit(s, req.user._id, `room-${action}`, r._id);
+    await audit(s, req.user._id, `room-${action}`, r._id, auditDetail);
     return role==='owner'?r:publicRoom(r);
   });
   json(res, {

@@ -68,3 +68,12 @@
 
 .auc-room-tab-link{display:block;text-align:center;padding:.5rem .2rem;font-size:.85rem;font-weight:650;color:#245d3c}
 .auc-host{scroll-margin-top:1rem}
+
+/* End-of-lot decisions and new attempts stay readable on phones. */
+.auc-lot-decision,.auc-unsold-result{border:1px solid #e3c383;border-radius:14px;background:#fff9ec;color:#33280e;padding:1rem;margin:.85rem 0;min-width:0;overflow-wrap:anywhere}
+.auc-lot-decision h4,.auc-unsold-result h2{margin:.35rem 0 .65rem;color:#563803}
+.auc-lot-decision p,.auc-unsold-result p{margin:.45rem 0;color:#51452e}
+.auc-lot-decision-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.auc-lot-decision-actions .auc-button{min-height:44px;max-width:100%;white-space:normal}
+.auc-attempt-label{display:inline-block;font-size:.82rem;font-weight:700;background:#fff1cd;color:#684400;border:1px solid #dfc58a;border-radius:20px;padding:.25rem .6rem;margin:.25rem 0}
+@media(max-width:600px){.auc-lot-decision-actions{flex-direction:column}.auc-lot-decision-actions .auc-button{width:100%;justify-content:center}.auc-lot-decision,.auc-unsold-result{padding:.85rem}}
